@@ -7,7 +7,7 @@
 **Session**（会话），创建并续写其他会话、读取它们的状态、在状态变化时被唤醒——于是一个
 agent 就能在人可见、可参与的标准界面里统管多个仓库。
 
-当前候选版本 **0.4.3-rc.3**（prerelease，npm dist-tag `next`；稳定版 `latest` 仍为 **0.4.2**）·
+当前候选版本 **0.4.3-rc.4**（prerelease，npm dist-tag `next`；稳定版 `latest` 仍为 **0.4.2**）·
 DSH **0.2.2-rc.1 – 0.2.2-rc.5** · 一条 `dsh plugin` 命令即可装好全部组件。
 
 ## 核心能力
@@ -67,21 +67,19 @@ Web 页面。
 固定到精确版本：
 
 ```sh
-dsh plugin --profile desktop add @yankeguo/dsh-devlead-bundle@0.4.3-rc.3
+dsh plugin --profile desktop add @yankeguo/dsh-devlead-bundle@0.4.3-rc.4
 ```
 
-当前 prerelease 候选是 0.4.3-rc.3。它完整保留 rc.1/rc.2 的契约变更，并新增一项配置 breaking：
-部署键 `boardPath` 重命名为 `statePath`，语义改为**相对目录**，默认 `.dsh/devlead`。它相对 active lead
-Session 的原始 workspace 根（`SessionHeader.cwd`，不是 worktree 检出）解析：看板为
-`<workspace>/<statePath>/board.json`，notes 为
-`<workspace>/<statePath>/notes/{index.json,<project>/<note-id>.md}`。该值表示目录而非精确 board JSON
-文件，也没有独立 notes 路径配置。旧 `boardPath` 键会按未知配置键静默忽略，因此必须主动迁移：
-`boardPath: custom/board.json` 改为 `statePath: custom`，notes 自动跟随。浏览器 global 的已解析绝对
-`boardPath` 字段同时改名为 `boardFilePath`，Host 的 `boardPathOverride` 观测字段改名为
-`statePathOverride`；跨 rc.3 前后的 Host/client 混装不保证此 global 兼容。POSIX 绝对路径、Windows
-盘符/UNC、反斜杠、空段和 `..` 逃逸同样拒绝。详见
-[0.4.3-rc.3 release notes](https://github.com/yankeguo/dsh-devlead/blob/main/docs/releases/v0.4.3-rc.3.md)；
-rc.1 的工具迁移与 rc.2 的 workspace 相对位置要求仍然适用，上一个稳定补丁的说明见
+当前 prerelease 候选是 0.4.3-rc.4。它完整保留 rc.1–rc.3 的契约变更，并修复「被关注 Session 的
+turn 已结束、但 subagent 后代仍在运行」被误判为工作完成的问题。详情查询现在提供 best-effort 的
+`subagents: { running, total, names? }`（最多 5 个运行中后代名称）；turn-end 通知可携带
+`subagentsRunning`，wake 文案明确说明该 Session 会自行唤醒。lead 不得只凭自身 `running: false` 与
+`lastTransition: "completed"` 就重复催促、判定故障或归档。列表刻意不携带后代活动，也不发递归后代查询，
+避免逐行放大查询。服务缺失/不兼容或探测失败时省略字段（未知不等于空树）；成功读取到空树/全部不活跃时
+返回零值。详见
+[0.4.3-rc.4 release notes](https://github.com/yankeguo/dsh-devlead/blob/main/docs/releases/v0.4.3-rc.4.md)。
+rc.3 的 `boardPath` → `statePath` 配置迁移、rc.1 的工具迁移与 rc.2 的 workspace 相对位置要求仍然适用；
+上一个稳定补丁的说明见
 [0.4.2 release notes](https://github.com/yankeguo/dsh-devlead/blob/main/docs/releases/v0.4.2.md)。
 
 进阶用户可以单独安装各个包，并自行把对应的 loader row 插入 profile 的 `cordis.patch.yml`；
@@ -94,7 +92,7 @@ rc.1 的工具迁移与 rc.2 的 workspace 相对位置要求仍然适用，上�
 dsh plugin --profile desktop add @yankeguo/dsh-devlead-bundle
 
 # 或固定到某个版本（prerelease 必须写精确版本）
-dsh plugin --profile desktop add @yankeguo/dsh-devlead-bundle@0.4.3-rc.3
+dsh plugin --profile desktop add @yankeguo/dsh-devlead-bundle@0.4.3-rc.4
 ```
 
 > **从旧版本（低于 0.4.0）升级：** 0.4.0 会直接丢弃旧的 DevLead 会话状态（模式、关注集合、
