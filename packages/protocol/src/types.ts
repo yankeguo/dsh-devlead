@@ -174,6 +174,8 @@ export interface DevLeadNotification {
   readonly summary?: string
   /** Whether `summary` was truncated; absent on legacy records. */
   readonly summaryTruncated?: boolean
+  /** Running descendants observed at turn-end; present only when greater than zero. */
+  readonly subagentsRunning?: number
   /** Whether this lead's own interrupt caused an `interrupted`/`aborted` transition. */
   readonly cancelledByLeadInterrupt?: boolean
   /** Action-required report whose wake made a separate turn-notification wake unnecessary. */
@@ -538,6 +540,16 @@ export interface DevLeadWorkspaceView {
   readonly updatedAt: string
 }
 
+/** Best-effort descendant activity observed for one Session detail view. */
+export interface DevLeadSubagentActivity {
+  /** Descendants currently inside a turn; these can wake their root Session later. */
+  readonly running: number
+  /** All reachable child descendants, including inactive ones; diagnostics are excluded. */
+  readonly total: number
+  /** Up to five running descendants' model-facing paths, names, or labels. */
+  readonly names?: readonly string[]
+}
+
 /**
  * One Session as the model tool reports it. Optional facts are omitted when
  * the Host could not fold them without activating the Session.
@@ -557,6 +569,11 @@ export interface DevLeadSessionView {
   readonly live: boolean
   /** Whether the Session's Agent is inside a turn (always false without a live Agent). */
   readonly running: boolean
+  /**
+   * Descendant activity from a successful detail-only runtime read. Zeroes mean
+   * a confirmed empty/inactive tree; omission means unknown or a list row.
+   */
+  readonly subagents?: DevLeadSubagentActivity
   /** Whether this lead watches the Session. */
   readonly watched: boolean
   /** Whether the Workspace registry lists the Session as archived. */

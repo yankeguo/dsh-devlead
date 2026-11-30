@@ -545,6 +545,17 @@ describe('policy', () => {
     expect(text).toContain('say that the work is dispatched and that you will report the outcome when the wake-up brings it')
   })
 
+  it('does not mistake a settled turn for completed work while subagents run', () => {
+    const harness = bootEnabled()
+    const text = harness.sectionText()
+    expect(text).toContain('running:false + lastTransition:completed does not mean the work is complete')
+    expect(text).toContain('subagents.running > 0')
+    expect(text).toContain('do not prompt it again, declare a fault, or archive it')
+    expect(harness.tool('devlead_list_sessions').definition.description).toContain('omits subagent activity')
+    expect(harness.tool('devlead_get_session').definition.description).toContain('subagents.running > 0')
+    expect(harness.tool('devlead_notifications').definition.description).toContain('subagentsRunning')
+  })
+
   it('answers "should I wait?" in the dispatch and status tool descriptions', () => {
     const harness = bootEnabled()
     const createSession = harness.tool('devlead_create_session').definition.description
@@ -1622,6 +1633,21 @@ describe('devlead_get_session', () => {
     expect(value).toEqual({ session: SESSION })
   })
 
+  it('passes running subagent facts through the enforced detail output', async () => {
+    const harness = boot()
+    harness.devLead.session = {
+      ...SESSION,
+      running: false,
+      lastTransition: 'completed',
+      subagents: { running: 1, total: 2, names: ['reviewer'] },
+    }
+
+    const value = await harness.call('devlead_get_session', { session: 'session-1' })
+
+    expect(value).toEqual({ session: harness.devLead.session })
+    expectValidOutput(harness, 'devlead_get_session', value)
+  })
+
   it('forwards a custom Unicode assistant budget and rejects a non-positive limit', async () => {
     const harness = boot()
     await harness.call('devlead_get_session', { session: 'session-1', last_assistant_limit: 7 })
@@ -1985,6 +2011,18 @@ describe('devlead_notifications', () => {
       reports: harness.devLead.reportDigest.map(report => ({ ...report, lane: 'background' })),
       watched: ['session-1'],
     })
+  })
+
+  it('passes the running-subagent count through the enforced notification output', async () => {
+    const harness = boot()
+    harness.devLead.digest = [{ ...NOTIFICATION, subagentsRunning: 2 }]
+
+    const value = await harness.call('devlead_notifications')
+
+    expect((value as { notifications: unknown[] }).notifications).toEqual([
+      { ...NOTIFICATION, subagentsRunning: 2 },
+    ])
+    expectValidOutput(harness, 'devlead_notifications', value)
   })
 
   it('forwards an explicit limit to both digests', async () => {

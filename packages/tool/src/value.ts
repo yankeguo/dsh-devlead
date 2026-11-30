@@ -107,7 +107,29 @@ export const SESSION_VIEW_SCHEMA = {
       required: true,
       description: 'Whether the Session is live in the Host store, with an Agent or an attached Session.',
     },
-    running: { type: 'boolean', required: true, description: 'Whether the Session Agent is inside a turn.' },
+    running: {
+      type: 'boolean',
+      required: true,
+      description: 'Whether the Session Agent is inside a turn; false does not prove its descendants are inactive.',
+    },
+    subagents: {
+      type: 'object',
+      additionalProperties: false,
+      description: 'Detail-only descendant activity. Zeroes are a confirmed empty/inactive tree; omission means unknown or a list row.',
+      properties: {
+        running: {
+          type: 'integer',
+          required: true,
+          description: 'Running descendants that can wake this Session later; greater than zero means the work is not complete.',
+        },
+        total: { type: 'integer', required: true, description: 'All reachable child descendants, including inactive ones.' },
+        names: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'Up to five running descendants’ paths, names, or labels.',
+        },
+      },
+    },
     watched: { type: 'boolean', required: true, description: 'Whether this lead watches the Session.' },
     archived: { type: 'boolean', required: true, description: 'Whether the Workspace registry lists the Session as archived.' },
     lastTurn: { type: 'integer', description: 'Latest turn number observed on the Session, when known.' },
@@ -221,6 +243,10 @@ export const NOTIFICATION_SCHEMA = {
     error: { type: 'string', description: 'Compact single-line failure excerpt when the settled turn failed.' },
     summary: { type: 'string', description: 'Latest-assistant excerpt before the turn settled.' },
     summaryTruncated: { type: 'boolean', description: 'Whether summary was truncated; absent on legacy records.' },
+    subagentsRunning: {
+      type: 'integer',
+      description: 'Running descendants observed at turn-end; the Session can wake itself, so this is not completed work.',
+    },
     cancelledByLeadInterrupt: {
       type: 'boolean',
       description: 'True when this lead intentionally cancelled the interrupted/aborted turn.',
@@ -363,6 +389,13 @@ export function sessionValue(view: DevLeadSessionView): SessionValue {
     sessionId: view.sessionId,
     live: view.live,
     running: view.running,
+    ...view.subagents === undefined ? {} : {
+      subagents: {
+        running: view.subagents.running,
+        total: view.subagents.total,
+        ...view.subagents.names === undefined ? {} : { names: [...view.subagents.names] },
+      },
+    },
     watched: view.watched,
     archived: view.archived,
     ...view.title === undefined ? {} : { title: view.title },
@@ -417,6 +450,7 @@ export function notificationValue(notification: DevLeadNotification): Notificati
     ...notification.error === undefined ? {} : { error: notification.error },
     ...notification.summary === undefined ? {} : { summary: notification.summary },
     ...notification.summaryTruncated === undefined ? {} : { summaryTruncated: notification.summaryTruncated },
+    ...notification.subagentsRunning === undefined ? {} : { subagentsRunning: notification.subagentsRunning },
     ...notification.cancelledByLeadInterrupt === undefined ? {} : { cancelledByLeadInterrupt: notification.cancelledByLeadInterrupt },
     ...notification.wakeSuppressedByReportId === undefined ? {} : { wakeSuppressedByReportId: notification.wakeSuppressedByReportId },
     ...notification.wakeSuppressionReason === undefined ? {} : { wakeSuppressionReason: notification.wakeSuppressionReason },

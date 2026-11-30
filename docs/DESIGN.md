@@ -219,7 +219,8 @@ DSH 的所有读取路径会保留并重放这些记录，但不会把它们投�
 - 时间戳必须是非负安全整数且落在 `Date` 可表示范围内（≤ 8.64e15），turn 必须是正安全整数；
   否则 `formatInstant` 之类的渲染会在 UI 侧抛 `RangeError`。
 - notification 的 `id` 必须等于 `notificationId(sessionId, turn, transition)`；`sessionTitle` /
-  `error` 必须 ≤240 码点，assistant `summary` 默认 ≤4096 码点并带 `summaryTruncated`；一条 projection 最多保留 64 条通知。这些
+  `error` 必须 ≤240 码点，assistant `summary` 默认 ≤4096 码点并带 `summaryTruncated`；可选
+  `subagentsRunning` 只在 turn-end 观测到运行中后代时出现且必须是正安全整数；一条 projection 最多保留 64 条通知。这些
   不变量同时由 decoder、state schema 与 wire schema 守卫。
 - report 的 `id` 必须等于 `devLeadReportId(senderSessionId, turn, kind, message)`；`kind` 是
   `progress|blocked|decision|question|fyi`；`message` 1–4000 码点，`summary` 1–200 码点，sender/lead id
@@ -576,7 +577,9 @@ title 是展示元数据，DSH 0.2.2-rc.1–rc.5 的 WorkspaceRegistry 明确允
      记录变化时）；
    - 若 `session.id` 被至少一个 lead 关注，且 `event.type === 'turn/end'`：为每个 lead 生成
      `DevLeadNotification`（`turn`、`transition`=reason.kind、`error` 摘要、`sessionTitle`），
-     写入 lead 会话的 notification 记录，并排队唤醒。
+     写入 lead 会话的 notification 记录，并排队唤醒。Host 组合了 `subagents` 服务时，先 best-effort
+     读取后代活动；`running > 0` 才附加 `subagentsRunning`，wake 行标注“仍会自行唤醒”。服务缺席时
+     保留原有同步落盘/合并路径；服务存在时异步读取后重新检查 watch，读取失败按未知省略字段，不丢通知。
 3. 唤醒水泵（每 lead 一个）：
    - 通知在 lead Session 日志可写时**先写持久记录再入队**（cold lead 则先入 `unsaved`），按
      `notificationBatchMs` 合并；窗口结束时若 lead Agent 仍存活：
@@ -975,6 +978,13 @@ policy 要求把这类结尾问题当成待回答问题，用与 `question` repo
 - 日志摘要（仅 `getSession`）：`ctx.get('sessionQuery')?.readSession(id)` → 末条
   `assistant/message` 文本摘要 + 末条 `turn/end` 的 reason；未知的未来 reason kind 归为
   `interrupted`（与通知一致）。
+- **后代活动是独立第三维（仅 `getSession`）**：`running` 只表示当前 Agent 是否在 turn 内，
+  `lastTransition` 只表示上一 turn 如何结束；两者都不表示工作整体完成。详情通过可选
+  `ctx.get('subagents')?.listDescendants(id, signal)` 只读递归目录（`SubagentRuntime` 是类名，不是服务名），
+  返回 `{ running, total, names? }`；`total` 只计 child，`names` 只取运行中后代的 path/name/label、最多 5 个。
+  成功空树/全不活跃明确返回零值；服务缺失、接口不兼容或读取失败省略字段，取消仍重新抛出。
+  **列表刻意不携带该字段、一次后代查询也不发**，避免 100 行放大为 100 次递归读取；lead 必须查详情，
+  且 `running:false + lastTransition:completed + subagents.running>0` 时不得重复催促、判故障或归档。
 - 所有可选服务都用 `ctx.get(...)` 判空，缺席时降级而不是报错（headless/SDK 组合可能没有）；
   读取被取消时重新抛出 `AbortError`，不把取消降级成"事实未知"。
 
@@ -2401,11 +2411,11 @@ DSH peer 依赖。最小可交付闭环是 1b + 1c + 1d：question 快、answer 
 | `devlead_use_workspace` | `path`(必填，绝对路径), `title?`, `create?`(默认 false；显式 true 才 mkdir) | `{ workspace }` |
 | `devlead_list_sessions` | `workspace?`(id / 注册路径 / 精确 title), `watched_only?`, `limit?` | `{ sessions, watched: string[] }` |
 | `devlead_create_session` | `workspace?`(id / 注册路径 / 精确 title), `prompt?`, `title?`, `watch?`(默认 true), `preset?`(Host 定义 id；空白回退插件默认再 Host 默认), `isolation?`(默认 `none`；`worktree` = 尽力隔离), `provider?`+`model?`(成对；可选 `reasoning_effort?`), `agent_teams?` | `DevLeadCreatedSession`（含 `isolation`；请求时含已应用的 `model`/`agentTeams`） |
-| `devlead_get_session` | `session`(必填), `last_assistant_limit?`(默认4096码点) | `{ session, reports?, queuedInputs? }`（session 带 lastAssistantTruncated）（读取 lead 自身时携带最近 5 条 retained reports，question report 带 questionStatus/answerStatus，每条 report 带诊断 lane 与内存 deliveryState；目标 live 时携带排队 inbox 输入明细 `DevLeadQueuedInput[]`，DevLead 消息带 intent/questionId/wakeRequested，被跟踪 answer 带 deliveryState） |
+| `devlead_get_session` | `session`(必填), `last_assistant_limit?`(默认4096码点) | `{ session, reports?, queuedInputs? }`（session 带 lastAssistantTruncated 与 detail-only `subagents:{running,total,names?}`；零值=已确认无活动，省略=未知）（读取 lead 自身时携带最近 5 条 retained reports，question report 带 questionStatus/answerStatus，每条 report 带诊断 lane 与内存 deliveryState；目标 live 时携带排队 inbox 输入明细 `DevLeadQueuedInput[]`，DevLead 消息带 intent/questionId/wakeRequested，被跟踪 answer 带 deliveryState） |
 | `devlead_prompt_session` | `session`(必填), `prompt`(必填), `intent?`(默认 `instruction`；`answer`/`correction`/`background`), `question_id?`(仅 `answer` 必填), `idempotency_key?`(≤200 码点), `watch?`(默认 true), `interrupt?`(默认 false；true = 先经 `workspace/session-stop` 停止运行中工作再投递；idle/cold no-op；`background` 时非法), `interrupt_inbox?`(默认 `clear-all`；`keep`/`clear-own` 见 §4 inbox 策略，`clear-own` 保留 pending answer) | `DevLeadPromptedSession`（含 `interrupted`、保留策略实际执行时含 `retainedInputs`、必填 `delivery`：`{ primitive, boundary, wakeRequested, messageId, questionId?, idempotencyKey? }`，无内部 lane；幂等重试返回原 receipt） |
 | `devlead_retract_input` | `session`(必填), `input_id`(必填，`queuedInputs` 报告的 Host 消息 id) | `DevLeadRetractedInput`（`{ sessionId, inputId, retracted }`；撤本 lead 自投 instruction/correction relay 与 background notice，**拒绝 answer**，幂等） |
 | `devlead_watch_session` | `session`(必填), `watching`(必填 bool) | `DevLeadWatchMutation` |
-| `devlead_notifications` | `limit?`(默认 20，分别作用于通知与汇报两个 digest) | `{ notifications, reports, watched: string[] }`（notification 行带 wakeSuppressedByReportId/wakeSuppressionReason（被合并唤醒时）；report 行带诊断 lane 与内存 deliveryState（pending/delivered/digest-only，重启后缺省）；question report 带 `questionStatus`/`answerStatus`/`answerMessageId`/`answeredAt`/`presentedAt`；用 `questionStatus === 'open'` 过滤待答问题） |
+| `devlead_notifications` | `limit?`(默认 20，分别作用于通知与汇报两个 digest) | `{ notifications, reports, watched: string[] }`（notification 行带可选 subagentsRunning（turn-end 仍有运行中后代）及 wakeSuppressedByReportId/wakeSuppressionReason（被合并唤醒时）；report 行带诊断 lane 与内存 deliveryState（pending/delivered/digest-only，重启后缺省）；question report 带 `questionStatus`/`answerStatus`/`answerMessageId`/`answeredAt`/`presentedAt`；用 `questionStatus === 'open'` 过滤待答问题） |
 | `devlead_report` | `message`(必填，≤4000 码点), `kind?`(默认 progress；progress/blocked/decision/question/fyi), `summary?`(≤200 码点) | `{ report, durable, queued, warning?, turnEndRequested?, questionId?, guidance? }`（仅已关注非 lead 会话可见；`when: isSupervised`；kind 决定 lane：progress/fyi → background inject 不唤醒（冷 lead/预算满 → digest-only），blocked/decision → action-required steer（16/pair 共享 pending 上限，溢出 `DEVLEAD_DELIVERY_RATE_LIMITED`），question → action-required；durable question 设置 `turnEndRequested:true` + `questionId` + `guidance` 并调用 `exec.concludeTurn()`；memory-only question 不请求结束 turn，warning 追加重述提示） |
 | `devlead_remove_workspace` | `workspace`(必填，id / 注册路径 / 精确 title) | `{ workspace, removed }`（注销前快照） |
 | `devlead_archive_session` | `session`(必填，单 Session)，`archived?`(默认 true；false=恢复), `stop_running?` | `{ sessionId, archived, stopped?, watched? }`；归档成功自动 unwatch，每次调用只执行一个原子状态转换 |

@@ -147,6 +147,7 @@ const notificationSchema: ZodType<DevLeadNotification> = zod.object({
   error: excerptSchema.optional(),
   summary: assistantSummarySchema.optional(),
   summaryTruncated: zod.boolean().optional(),
+  subagentsRunning: zod.number().int().positive().max(Number.MAX_SAFE_INTEGER).optional(),
   cancelledByLeadInterrupt: zod.boolean().optional(),
   wakeSuppressedByReportId: zod.string().min(1).optional(),
   wakeSuppressionReason: zod.enum(['merged-into-pending-wake', 'included-in-sent-wake']).optional(),
@@ -444,6 +445,7 @@ function sameNotificationPayload(left: DevLeadNotification, right: DevLeadNotifi
     && left.error === right.error
     && left.summary === right.summary
     && left.summaryTruncated === right.summaryTruncated
+    && left.subagentsRunning === right.subagentsRunning
     && left.cancelledByLeadInterrupt === right.cancelledByLeadInterrupt
 }
 

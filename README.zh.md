@@ -249,12 +249,18 @@ turn 最多 4 条不同的非 question 汇报（`question` 汇报不计入），
 
 - `devlead_list_sessions` 列出 Session（可按 Workspace 过滤，或只看已关注）。
 - `devlead_get_session` 读取单个 Session 的详情，包括 `lastTurn`、`lastTransition`、
-  `lastError`、`lastAssistant`；读取 lead 自身时还会带最近保留的 5 条汇报。
-- `devlead_notifications` 返回通知 digest 与 turn 中途汇报 digest。汇报行带有诊断用的
+  `lastError`、`lastAssistant`，以及 best-effort 的 `subagents: { running, total, names? }`
+  （最多 5 个运行中名称）；读取 lead 自身时还会带最近保留的 5 条汇报。
+- `devlead_notifications` 返回通知 digest 与 turn 中途汇报 digest。turn 结束但仍有后代运行时，
+  通知带 `subagentsRunning`，wake 文案明确说明该 Session 会自行唤醒。汇报行带有诊断用的
   `lane`/`deliveryState` 字段；question 汇报带 `questionStatus`
   （`open`/`answered`/`expired`/`cancelled`），已回答时还带 `answerStatus`
   （`admitted`/`claimed`/`presented`/`discarded`）。只有 `presented` 表示答案到达了子会话；
   仅有 `answered` 不算。
+- **`running: false` 加 `lastTransition: "completed"` 不等于工作完成。** 若
+  `subagents.running > 0`，后代结束后会自行唤醒该 Session：不要重复催促、不要判定故障、不要归档。
+  详情中的零值表示已成功确认空树/全部不活跃；字段省略表示未知。列表刻意不查询也不携带后代活动，
+  避免每行一次递归查询。
 - projection 保留最近 **64** 条通知；更早的记录仍在 Session 日志里。
 
 ### 关闭会话与工作区
@@ -323,7 +329,7 @@ path；两个 notes 工具都不接受文件路径参数。
 | `devlead_archive_session` | 归档/恢复单个 Session；归档即取消关注 | `session`、`archived?`、`stop_running?` |
 
 领域错误使用稳定的 `DEVLEAD_*` / `BOARD_*` 错误码，并渲染成友好文本。读取状态请以 `lastTurn` /
-`lastTransition` / `lastError` / `lastAssistant` 为准，不要靠猜。
+`lastTransition` / `lastError` / `lastAssistant` / `subagents` 为准，不要靠猜，也不要只凭 turn 已结束就判定工作完成。
 
 ## 等待、唤醒与汇报
 

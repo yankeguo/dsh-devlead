@@ -955,6 +955,7 @@ export function decodeNotification(value: unknown): DevLeadNotification {
     'error',
     'summary',
     'summaryTruncated',
+    'subagentsRunning',
     'cancelledByLeadInterrupt',
     'wakeSuppressedByReportId',
     'wakeSuppressionReason',
@@ -981,6 +982,10 @@ export function decodeNotification(value: unknown): DevLeadNotification {
   }
   if (record.summaryTruncated !== undefined && summary === undefined) {
     throw new Error(`${label} summaryTruncated requires summary`)
+  }
+  if (record.subagentsRunning !== undefined
+    && (!Number.isSafeInteger(record.subagentsRunning) || (record.subagentsRunning as number) <= 0)) {
+    throw new Error(`${label} subagentsRunning must be a positive safe integer when present`)
   }
   if (record.cancelledByLeadInterrupt !== undefined && typeof record.cancelledByLeadInterrupt !== 'boolean') {
     throw new Error(`${label} cancelledByLeadInterrupt must be a boolean when present`)
@@ -1015,6 +1020,7 @@ export function decodeNotification(value: unknown): DevLeadNotification {
     ...(error === undefined ? {} : { error }),
     ...(summary === undefined ? {} : { summary }),
     ...(record.summaryTruncated === undefined ? {} : { summaryTruncated: record.summaryTruncated }),
+    ...(record.subagentsRunning === undefined ? {} : { subagentsRunning: record.subagentsRunning as number }),
     ...(record.cancelledByLeadInterrupt === undefined ? {} : { cancelledByLeadInterrupt: record.cancelledByLeadInterrupt }),
     ...(wakeSuppressedByReportId === undefined ? {} : { wakeSuppressedByReportId }),
     ...(wakeSuppressionReason === undefined ? {} : { wakeSuppressionReason }),

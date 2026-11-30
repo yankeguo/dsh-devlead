@@ -271,13 +271,19 @@ action-required reports per lead/child pair.
 
 - `devlead_list_sessions` lists Sessions (optionally filtered by Workspace or watched only).
 - `devlead_get_session` reads one Session in detail, including `lastTurn`, `lastTransition`,
-  `lastError`, and `lastAssistant`; when reading the lead itself it also carries its five newest
-  retained reports.
-- `devlead_notifications` returns the notification digest and the mid-turn report digest. Report
+  `lastError`, `lastAssistant`, and best-effort `subagents: { running, total, names? }` (up to five
+  running names); when reading the lead itself it also carries its five newest retained reports.
+- `devlead_notifications` returns the notification digest and the mid-turn report digest. A turn-end
+  with running descendants carries `subagentsRunning`, and its wake text says the Session will wake
+  itself. Report
   rows carry diagnostic `lane`/`deliveryState` fields; question reports carry `questionStatus`
   (`open`/`answered`/`expired`/`cancelled`) and, when answered, `answerStatus`
   (`admitted`/`claimed`/`presented`/`discarded`). Only `presented` means the answer reached the
   child; `answered` alone does not.
+- **`running: false` plus `lastTransition: "completed"` does not prove completed work.** When
+  `subagents.running > 0`, descendants can wake the Session themselves: do not prompt it again,
+  declare a fault, or archive it. Detail zeroes mean a confirmed empty/inactive tree; omission means
+  unknown. List rows intentionally omit descendant activity, avoiding one recursive query per row.
 - The projection keeps the latest **64** notifications; older records remain in the Session log.
 
 ### Close sessions and workspaces
@@ -357,7 +363,7 @@ notes tool accepts a file path.
 
 Domain failures use stable `DEVLEAD_*` / `BOARD_*` error codes (including notes CAS and missing-note
 failures) and are rendered as friendly text. Read state from `lastTurn` / `lastTransition` / `lastError` /
-`lastAssistant` instead of guessing.
+`lastAssistant` / `subagents` instead of guessing; never infer completed work from a settled turn alone.
 
 ## Waiting, waking, and reports
 

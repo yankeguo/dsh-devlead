@@ -76,6 +76,7 @@ import type { DevLeadReportOrigin } from './outbox.ts'
 import { countDelivery, DevLeadMetrics } from './metrics.ts'
 import type { DevLeadDeliveryOutcome } from './metrics.ts'
 import { childReportLane, childTurnCategory, planChildReport, planChildToLead } from './message-policy.ts'
+import { hasSubagentRuntime, sessionSubagentActivity } from './subagents.ts'
 
 /** Deployment policy the hub obeys. */
 export interface DevLeadNotificationConfig {
@@ -1398,7 +1399,30 @@ export class DevLeadNotificationHub {
     if (event.type !== 'turn/end') return
     const watchers = this.watchers.get(sessionId)
     if (watchers === undefined || watchers.size === 0) return
-    const notification = this.notificationOf(session, event)
+    // Preserve the original synchronous path when the optional capability is
+    // absent: an unconditional await would reorder durable writes and wake
+    // merging on Hosts that do not compose subagents at all.
+    if (!hasSubagentRuntime(this.ctx)) {
+      this.publishTurnEnd(session, event)
+      return
+    }
+    void this.publishTurnEndWithActivity(session, event).catch((error: unknown) => {
+      this.ctx.logger.warn(`devlead: could not publish watched turn-end notification: ${thrownMessage(error)}`)
+    })
+  }
+
+  /** Read descendant activity, then persist/deliver one still-watched turn-end. */
+  private async publishTurnEndWithActivity(session: Session, event: SessionEvent): Promise<void> {
+    const subagents = await sessionSubagentActivity(this.ctx, String(session.id))
+    if (this.stopping) return
+    this.publishTurnEnd(session, event, subagents?.running)
+  }
+
+  /** Persist/deliver one turn-end, rechecking the watch after any async read. */
+  private publishTurnEnd(session: Session, event: SessionEvent, subagentsRunning?: number): void {
+    const watchers = this.watchers.get(String(session.id))
+    if (watchers === undefined || watchers.size === 0) return
+    const notification = this.notificationOf(session, event, subagentsRunning)
     if (notification === undefined) return
     for (const leadId of watchers) this.record(leadId, notification)
   }
@@ -1417,9 +1441,14 @@ export class DevLeadNotificationHub {
    * Build one notification from a settled turn.
    * @param session - watched Session.
    * @param event - committed `turn/end` event.
+   * @param subagentsRunning - running descendants observed at the turn boundary.
    * @returns the notification, or undefined when the reason is not reportable.
    */
-  private notificationOf(session: Session, event: SessionEvent): DevLeadNotification | undefined {
+  private notificationOf(
+    session: Session,
+    event: SessionEvent,
+    subagentsRunning?: number,
+  ): DevLeadNotification | undefined {
     if (event.type !== 'turn/end') return undefined
     const turn = event.data.turn
     // A settled-turn number is the notification identity: an unusable value
@@ -1432,7 +1461,7 @@ export class DevLeadNotificationHub {
     const title = this.ctx.get('sessionTitle')?.get(session)?.title
     const error = reason === 'error' ? failureExcerpt(event.data.reason.error) : undefined
     const summary = this.lastAssistant.get(String(session.id))
-    return devLeadNotification(
+    const notification = devLeadNotification(
       String(session.id),
       title,
       transition,
@@ -1442,6 +1471,9 @@ export class DevLeadNotificationHub {
       summary?.text,
       summary?.truncated ?? false,
     )
+    return subagentsRunning !== undefined && subagentsRunning > 0
+      ? { ...notification, subagentsRunning }
+      : notification
   }
 
   /**

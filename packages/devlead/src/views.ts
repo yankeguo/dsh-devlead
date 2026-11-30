@@ -25,6 +25,7 @@ import type {
 } from '@yankeguo/dsh-devlead-protocol'
 import { assistantExcerptResult, failureExcerpt } from './domain.ts'
 import { DevLeadError, thrownMessage } from './error.ts'
+import { sessionSubagentActivity } from './subagents.ts'
 
 /** Read-side services, limits, and cancellation shared by every view builder. */
 export interface DevLeadViewDeps {
@@ -430,6 +431,9 @@ async function buildSessionView(
   const workspace = facts.workspaces.get(sessionId)
   const boundary = agent === undefined ? undefined : ctx.agents.turnBoundaryOf(agent.session)
   const log = withLog ? await sessionLogFacts(deps, sessionId) : {}
+  // Descendant discovery is detail-only: a listing must not multiply one
+  // recursive catalog read by every retained row.
+  const subagents = withLog ? await sessionSubagentActivity(ctx, sessionId, deps.signal) : undefined
   // The turn-boundary projection reports 0 before the first turn; turns are
   // 1-based elsewhere and the decoder rejects 0, so a turnless Agent must not
   // leak the sentinel into the public view.
@@ -442,6 +446,7 @@ async function buildSessionView(
     ...(known?.header?.cwd === undefined ? {} : { cwd: known.header.cwd }),
     live: known?.live ?? false,
     running: agent?.status === 'running',
+    ...(subagents === undefined ? {} : { subagents }),
     watched: deps.isWatched(sessionId),
     archived: facts.archived.has(sessionId),
     ...(lastTurn === undefined ? {} : { lastTurn }),

@@ -215,6 +215,15 @@ describe('strict decoders', () => {
     }
   })
 
+  it('round-trips a positive running-subagent count and rejects meaningless values', () => {
+    const waiting = { ...notificationValue(), subagentsRunning: 2 }
+    expect(decodeNotification(waiting)).toEqual(waiting)
+    for (const subagentsRunning of [0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1, '2']) {
+      expect(() => decodeNotification({ ...notificationValue(), subagentsRunning }))
+        .toThrow(/subagentsRunning must be a positive safe integer/u)
+    }
+  })
+
   it('round-trips structured questions and keeps legacy reports absent-field compatible', () => {
     expect(decodeReport(questionReportValue())).toEqual(questionReportValue())
     const legacy = devLeadReport({

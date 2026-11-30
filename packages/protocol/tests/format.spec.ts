@@ -205,6 +205,16 @@ describe('notificationLine', () => {
     )
   })
 
+  it('marks a settled turn with running descendants as self-waking work', () => {
+    expect(notificationLine(notification({ turn: 1, subagentsRunning: 1 }))).toBe(
+      'session-alpha — turn 1 completed (1 subagent still running; it will wake itself)',
+    )
+    expect(notificationLine(notification({ turn: 1, subagentsRunning: 2 }))).toBe(
+      'session-alpha — turn 1 completed (2 subagents still running; it will wake itself)',
+    )
+    expect(notificationLine(notification({ turn: 1 }))).toBe('session-alpha — turn 1 completed')
+  })
+
   it('renders every transition with its stable label', () => {
     for (const transition of DEVLEAD_TRANSITIONS) {
       const line = notificationLine(notification({ transition, turn: 1 }))

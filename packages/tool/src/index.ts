@@ -144,8 +144,9 @@ const USE_WORKSPACE_DESCRIPTION =
 const LIST_SESSIONS_DESCRIPTION =
   'List DSH Sessions this DevLead Session can address: whether each is live, running, watched, or archived, plus '
   + 'latest-turn facts when the Host knows them. Watched and running rows come first. Optionally restrict to one '
-  + 'Workspace (by id, registered path, or exact title) or to the watched set; use devlead_get_session for a log '
-  + 'detail with the latest turn outcome and assistant excerpt. Inspect it after a wake-up or when the human '
+  + 'Workspace (by id, registered path, or exact title) or to the watched set. The list intentionally omits subagent '
+  + 'activity to avoid one recursive query per row, so running false alone never proves completion; use '
+  + 'devlead_get_session for the latest turn outcome, assistant excerpt, and descendant activity. Inspect it after a wake-up or when the human '
   + 'explicitly asks, not as a polling loop while waiting for a dispatched Session.'
 
 const CREATE_SESSION_DESCRIPTION =
@@ -162,7 +163,10 @@ const CREATE_SESSION_DESCRIPTION =
 
 const GET_SESSION_DESCRIPTION =
   'Read one Session in detail: whether it is live and running, whether it is archived, and, when the Host can read '
-  + 'the Session log, the latest turn number and outcome plus the latest error and assistant excerpts. While a live '
+  + 'the Session log, the latest turn number and outcome plus the latest error and assistant excerpts. Best-effort '
+  + 'subagents reports {running,total,names?}: zeroes mean a confirmed empty/inactive tree, omission means unknown. '
+  + 'running:false + lastTransition:completed is not completion when subagents.running > 0; descendants can wake the '
+  + 'Session themselves, so do not prompt it again, declare a fault, or archive it. While a live '
   + 'Agent owns the target, the output also lists its queued inbox inputs (id, boundary, source, text excerpt, enqueue '
   + 'time, and for DevLead messages the intent/questionId/wakeRequested plus a tracked answer\'s deliveryState), so '
   + 'stale or duplicate queued instructions can be identified before they run and answers distinguished from '
@@ -204,7 +208,9 @@ const WATCH_SESSION_DESCRIPTION =
 
 const NOTIFICATIONS_DESCRIPTION =
   'Read the retained notification digest of this DevLead Session together with the current watch set. Each notification '
-  + 'names a watched Session whose turn settled and how it ended; a wakeSuppressedByReportId/wakeSuppressionReason pair '
+  + 'names a watched Session whose turn settled and how it ended. A positive subagentsRunning means descendants are '
+  + 'still active and can wake that Session, so even completed is not completed work: do not prompt again, declare a '
+  + 'fault, or archive it. A wakeSuppressedByReportId/wakeSuppressionReason pair '
   + 'means that turn-end was carried by an action-required wake instead of a separate one (the transition is still '
   + 'retained, not lost). The reports array carries mid-turn reports from watched Sessions, each with its diagnostic '
   + 'lane (background for progress/fyi, action-required for blocked/decision/question) and an in-memory deliveryState '

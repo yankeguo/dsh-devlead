@@ -150,8 +150,12 @@ export function notificationLine(notification: DevLeadNotification): string {
     ? undefined
     : `${summary}${notification.summaryTruncated === true ? ' [truncated]' : ''}`)
   const suffix = detail === undefined ? '' : `: ${detail}`
+  const running = notification.subagentsRunning
+  const waiting = running !== undefined && running > 0
+    ? ` (${String(running)} subagent${running === 1 ? '' : 's'} still running; it will wake itself)`
+    : ''
   const interrupt = notification.cancelledByLeadInterrupt === true ? ' (cancelled by your interrupt)' : ''
-  return `${who} — turn ${notification.turn} ${transitionLabel(notification.transition)}${interrupt}${suffix}`
+  return `${who} — turn ${notification.turn} ${transitionLabel(notification.transition)}${waiting}${interrupt}${suffix}`
 }
 
 /**
