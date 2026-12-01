@@ -1,18 +1,17 @@
 # DSH 兼容性矩阵
 
-本仓库的目标兼容面是 **DeepSeek Harness `0.2.2-rc.1` – `0.2.2-rc.5`**；当前候选发布版本是插件版本
-**`0.4.3-rc.4`**（6 个可发布包共用同一版本号；prerelease，CI 以 npm dist-tag `next` stage，维护者
-approve 后公开）。稳定版 `latest` 当前为 **`0.4.2`**，已发布的 `0.4.3-rc.3` 当前位于 `next`；approve
-`0.4.3-rc.4` 前 `next` 保持 `0.4.3-rc.3`，approve 后指向本候选，`latest` 仍为 `0.4.2`。rc.4 完整保留
-rc.1–rc.3 的契约与配置迁移要求，工具面保持 **17 个主工具 + `devlead_report`**。本候选修复 turn-end
-仍有运行中 subagent 后代时的完成误判：详情新增 best-effort `subagents:{running,total,names?}`，通知新增
-可选 `subagentsRunning`，`transition` 语义不变；列表不查询也不携带后代活动。可选 `subagents` 服务缺失、
+本仓库的目标兼容面是 **DeepSeek Harness `0.2.2-rc.1` – `0.2.2-rc.5`**；当前稳定发布版本是插件版本
+**`0.4.3`**（6 个可发布包共用同一版本号；CI 以 npm dist-tag `latest` stage，维护者 approve 后公开）。
+stage 与 approve 前公开 `latest` 仍为 **`0.4.2`**、`next` 仍为 **`0.4.3-rc.4`**；approve 后 `latest`
+指向 `0.4.3`，`next` 不变。stable 的产品代码与运行时行为同 rc.4 一致，完整保留 rc.1–rc.3 的契约与
+配置迁移要求，工具面保持 **17 个主工具 + `devlead_report`**。本版修复 turn-end 仍有运行中 subagent
+后代时的完成误判：详情新增 best-effort `subagents:{running,total,names?}`，通知新增可选
+`subagentsRunning`，`transition` 语义不变；列表不查询也不携带后代活动。可选 `subagents` 服务缺失、
 结构不兼容或探测失败时省略字段，成功空树/全部不活跃才返回零值。协议新增字段均为可选，磁盘 DevLead state、
 `board.json` 与 notes 索引无需内容迁移，也不需要 `/devlead reset`；DSH 兼容面与 `engines.dsh` 不变。历史
-staged 记录不得混入本次批准，其它旧候选的 release notes 保持历史事实。`0.4.3-rc.4` 只是**插件版本**，
-**不代表 DSH 0.4.3**。升级步骤详见 [rc.4 release notes](releases/v0.4.3-rc.4.md)；rc.3 的
-`boardPath` → `statePath` 配置迁移要求仍按
-[rc.3 release notes](releases/v0.4.3-rc.3.md) 执行。
+staged 记录不得混入本次批准，其它旧候选的 release notes 保持历史事实。`0.4.3` 只是**插件版本**，
+**不代表 DSH 0.4.3**。升级步骤详见 [0.4.3 release notes](releases/v0.4.3.md)；从 0.4.2 升级需执行
+其中的工具/配置迁移，从 rc.4 升级无行为变化或新增迁移。
 6 个可发布包的 `engines.dsh` 均为 `>=0.2.2-rc.1 <0.3.0`（根
 `package.json` 是 private 包，不声明 `engines.dsh`，只声明 `engines.node`），所有 `@deepseek-ai/dsh-*`
 peer 使用同一范围；本地 devDependencies 与编译基线仍固定 rc.1，用最旧 API 做类型检查，本机运行验证
@@ -37,7 +36,7 @@ peer 使用同一范围；本地 devDependencies 与编译基线仍固定 rc.1�
     `remote.workspaceFiles.stat/readBytes/changes` 与 `useWorkspaces` / `useSessions`。
     不依赖 0.2.3-only API，engines/peer DSH range 不变。默认路径派生自 active lead 的原始
     workspace 根 `SessionHeader.cwd`（`<cwd>/.dsh/devlead/board.json`，不是 worktree checkout）；
-    当前候选的 `statePath` 只接受相对该根的目录（默认 `.dsh/devlead`，如 `custom/state`），board 固定为
+    当前版本的 `statePath` 只接受相对该根的目录（默认 `.dsh/devlead`，如 `custom/state`），board 固定为
     `<workspace>/<statePath>/board.json`，notes 固定为 `<workspace>/<statePath>/notes/`；空白 `statePath`
     也不是默认值别名。绝对 POSIX、Windows 盘符/UNC、反斜杠、空段与
     `..` 逃逸在 Loader/直接构造时以 `BOARD_INVALID` + `/statePath` fail-fast，`path.resolve` 后必须仍在
@@ -525,9 +524,9 @@ lane/deliveryState、blocked/decision action steer、真实 T1 followup / T2 rev
 
 上表 Phase 1e 行即 **Batch 1 最终树**的 pin 实测：installed / patch 完整流各 **221/221**
 （218 PASS + 3 SKIP；phase 1 27 + 1b 12 + 2 23 + 3 128 + 1e 31），`--no-worktree` **198/198**
-（phase 2 skipped）。当前候选发布版本是插件 **`0.4.3-rc.4`**（prerelease，dist-tag `next`；stage 本身
-不改变公开 dist-tag，approve 后 `next` 才指向本候选、`latest` 保持 `0.4.2`，approve 前 `next` 仍为
-`0.4.3-rc.3`；DSH 兼容面仍为 rc.1–rc.5）。
+（phase 2 skipped）。当前稳定发布版本是插件 **`0.4.3`**（dist-tag `latest`；stage 本身不改变公开 dist-tag，
+approve 前 `latest=0.4.2`、`next=0.4.3-rc.4`，approve 后 `latest=0.4.3`、`next` 不变；DSH
+兼容面仍为 rc.1–rc.5）。
 `0.4.0-rc.1` 候选的三条真实
 E2E 重跑（含真实 `*_EXIT=0` 与总计行）记录在
 [`docs/e2e-evidence/batch2-release-prep.md`](e2e-evidence/batch2-release-prep.md)；稳定版 `0.4.0`
@@ -538,10 +537,10 @@ E2E 重跑（含真实 `*_EXIT=0` 与总计行）记录在
 当前 board 加固轮保留上述全部旧检查，并在 phase 3 新增真实 `ctx.devLead.updateBoard` 写入/CAS、
 `webserver/index-inject` board global 与独立磁盘 revision/内容 read-back；Step B 复核修复轮又把
 phase 1 与 1b 改回未配置 `boardPath` 的默认组合并固定当轮目标 pin（phase 1=28、phase 3=132、
-完整流=226、no-worktree=203）。**当前 `0.4.3-rc.4`（与 `0.4.2` 相同）的权威 pin 是
+完整流=226、no-worktree=203）。**当前 `0.4.3`（与 `0.4.2` 相同）的权威 pin 是
 `scripts/e2e-smoke.mjs` 的 `EXPECTED_CHECKS`：phase 1=30、phase 1b=18、phase 2=24、phase 3=141、
 phase 1e=31，完整流目标 244/244（241 PASS + 3 credential-less SKIP），`--no-worktree` 220/220；
-`0.4.3-rc.4` 发布轮实际执行的 patch 完整流结果与退出码以当轮 release-prep 原始日志为准。** 本轮新增/改写的断言
+`0.4.3` 发布轮实际执行的 patch 完整流结果与退出码以当轮 release-prep 原始日志为准。** 本轮新增/改写的断言
 包括：没有 lead 时不注入 board global、lead 开启后从 `SessionHeader.cwd` 派生默认路径并发布
 `{leadSessionId, override:false}`、预创建父目录、冷 lead 从持久 header 派生、`/devlead off`
 移除 global、换 workspace 后立即换源、phase 2 的相对原始 workspace 根 Config override 以
@@ -674,6 +673,12 @@ schema、CAS、工具、Remote 与 `dsh.client.inject` 均不变；浏览器 glo
 失败时省略字段，列表零递归查询。board/notes schema、CAS、工具面、DSH engines/peer 范围均不变。
 发布轮实际执行的冻结树门禁与 patch 完整 E2E 证据详见
 [v0.4.3-rc.4 release prep](e2e-evidence/v0.4.3-rc.4-release-prep.md)。
+
+**0.4.3 稳定版发布轮**相对 `0.4.3-rc.4` 只做版本 bump（根 + 6 包 `0.4.3`）、稳定版 release notes、
+README/COMPATIBILITY/PUBLISHING/DESIGN 当前版本引用同步与冻结树门禁重跑；产品源码与运行时行为逐字相同，
+不改 Host、schema、工具、Remote、`dsh.client.inject`、engines 或 peer 范围。从 0.4.2 升级仍需执行
+rc.1–rc.3 的工具/配置迁移，从 rc.4 升级无新增迁移。冻结树实测与证据详见
+[v0.4.3 release prep](e2e-evidence/v0.4.3-release-prep.md)。
 
 每条 flow 有 3 条正向模型选择检查因无 provider 凭据 SKIP（打印真实原因）；负向
 `DEVLEAD_MODEL_UNAVAILABLE`、`devlead_list_models`、preset roster 与 watched-child

@@ -8,8 +8,8 @@ upgrades **one ordinary session** into a **DevLead session**: it can operate DSH
 their state changes — so one agent can orchestrate multiple repositories inside a standard
 interface the human can see and interact with.
 
-Current release candidate **0.4.3-rc.4** (prerelease, npm dist-tag `next`; stable `latest` stays
-**0.4.2**) · DSH **0.2.2-rc.1 – 0.2.2-rc.5** · one `dsh plugin` command installs everything.
+Stable release **0.4.3** · DSH **0.2.2-rc.1 – 0.2.2-rc.5** · one `dsh plugin` command installs
+everything.
 
 ## What you get
 
@@ -70,21 +70,22 @@ page.
 To pin an exact version:
 
 ```sh
-dsh plugin --profile desktop add @yankeguo/dsh-devlead-bundle@0.4.3-rc.4
+dsh plugin --profile desktop add @yankeguo/dsh-devlead-bundle@0.4.3
 ```
 
-0.4.3-rc.4 is the current prerelease candidate. It retains the rc.1–rc.3 contract changes and fixes the
+0.4.3 is the stable release of the rc.1–rc.4 contract cleanup and subagent-activity fix. It prevents the
 false-completion case where a watched Session's turn ends while its subagent descendants are still running.
-Detail lookups now expose best-effort `subagents: { running, total, names? }` (up to five running names), and
+Detail lookups expose best-effort `subagents: { running, total, names? }` (up to five running names), and
 turn-end notifications can carry `subagentsRunning` plus wake text explaining that the Session will wake
 itself. A lead must not prompt that Session again, declare a fault, or archive it merely because its own turn
 is `running: false` with `lastTransition: "completed"`. List results deliberately omit descendant activity
 and perform no recursive descendant queries, avoiding one such query per row. A missing/incompatible service
 or failed probe omits the field (unknown is not an empty tree); a successful empty/inactive read returns
-zeroes. See the
-[0.4.3-rc.4 release notes](https://github.com/yankeguo/dsh-devlead/blob/main/docs/releases/v0.4.3-rc.4.md).
-The rc.3 `boardPath` → `statePath` configuration migration, rc.1 tool migrations, and rc.2 workspace-relative
-location requirement still apply; the previous stable patch is documented in the
+zeroes. The release also includes per-project board CAS, metadata-only notes tools, single-Session
+archive/restore, and the `boardPath` → `statePath` configuration migration. Upgrading from rc.4 adds no
+behavior change; upgrading from 0.4.2 requires the tool/configuration migration described in the
+[0.4.3 release notes](https://github.com/yankeguo/dsh-devlead/blob/main/docs/releases/v0.4.3.md).
+The previous stable patch is documented in the
 [0.4.2 release notes](https://github.com/yankeguo/dsh-devlead/blob/main/docs/releases/v0.4.2.md).
 
 Advanced users can install individual packages and insert the corresponding loader rows into the
@@ -97,7 +98,7 @@ profile's `cordis.patch.yml` themselves; the bundle is the recommended path.
 dsh plugin --profile desktop add @yankeguo/dsh-devlead-bundle
 
 # or pin a specific version (required for prereleases)
-dsh plugin --profile desktop add @yankeguo/dsh-devlead-bundle@0.4.3-rc.4
+dsh plugin --profile desktop add @yankeguo/dsh-devlead-bundle@0.4.3
 ```
 
 > **Upgrading from an older release (below 0.4.0):** 0.4.0 intentionally discards older DevLead
