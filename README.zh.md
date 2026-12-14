@@ -390,6 +390,11 @@ config）：
 warning，**绝不为了放看板重建 workspace**；原始 workspace 恢复后，下一次
 lead 同步/切换会重新解析默认或自定义 state path。start 失败（例如目录不可写）只降级看板——DevLead 照常加载，看板
 工具返回 `BOARD_IO_ERROR`；下一次 lead 同步（同一路径也会重试）或路径切换会重试 `start()`。
+`board.json` 不存在按合法空看板处理，不是读取错误：`devlead_board_read` 返回 revision 0、空 projects，
+动态摘要为空，读取也不会创建文件；因此按 project 读取看板或在 notes 中解析 project 时，若空看板中没有
+该项目，返回 `BOARD_PROJECT_NOT_FOUND`。只有快照探测确认缺文件时才视作空看板；已有文件的读取、解析、
+旧 schema 迁移写回、写入或写后校验失败仍返回 `BOARD_INVALID`、`BOARD_LIMIT_EXCEEDED` 或 `BOARD_IO_ERROR`
+等真实错误，不会被空看板吞掉。
 
 看板在锁内 fresh read，并支持 per-project `expected_revision` CAS：每个 project 记录最后修改它的看板代际，
 其他项目的更新不再造成伪冲突。旧文件缺少 project revision 时按文件 revision 回填，并在 Host 首次读取时写回。

@@ -430,6 +430,11 @@ workspace** just to host the board; returning the original workspace lets the ne
 lead sync/switch resolve either the default or custom state path again. A start failure (for example an unwritable directory) degrades only the
 board — DevLead keeps loading and the board tools report `BOARD_IO_ERROR`; the next lead sync (even to the
 same path) or path switch retries `start()`.
+A missing `board.json` is a valid empty board, not a read error: `devlead_board_read` returns revision 0
+with no projects, the dynamic summary stays empty, and reading never creates the file. Project-scoped
+board/notes reads therefore report `BOARD_PROJECT_NOT_FOUND` when the empty board has no such project.
+Only absence confirmed by the snapshot probes means empty; failures reading, parsing, migrating, writing,
+or verifying an existing file still surface as `BOARD_INVALID`, `BOARD_LIMIT_EXCEEDED`, or `BOARD_IO_ERROR`.
 
 The board uses locked fresh reads and per-project `expected_revision` CAS: each project carries the board generation
 that last changed it, so updates to another project do not cause false conflicts. Legacy missing project revisions are

@@ -127,12 +127,23 @@ describe('DevLeadBoardStore', () => {
     await expect(configured.update({ project: 'alpha', updatedBy: actor }, -1)).rejects.toMatchObject({ code: 'BOARD_INVALID' })
   })
 
-  it('precreates the watchable parent at startup without creating the board file', async () => {
+  it('precreates the watchable parent and reads a missing board file as an empty board', async () => {
     const { store, file } = await boot()
-    expect((await failureOf(store.read())).code).toBe('BOARD_NOT_FOUND')
+    await expect(store.read()).resolves.toEqual({
+      revision: 0,
+      updatedAt: new Date(0).toISOString(),
+      projects: [],
+    })
+    expect(store.summary()).toBe('')
     expect(existsSync(dirname(file))).toBe(true)
     expect((await stat(dirname(file))).mode & 0o777).toBe(0o700)
     expect(existsSync(file)).toBe(false)
+  })
+
+  it('resolves a project against a missing board as an empty board', async () => {
+    const { store } = await boot()
+    expect((await failureOf(store.read({ project: 'alpha' }))).code).toBe('BOARD_PROJECT_NOT_FOUND')
+    expect((await failureOf(store.resolveProject('alpha'))).code).toBe('BOARD_PROJECT_NOT_FOUND')
   })
 
   it('keeps an existing parent and its permissions across idempotent starts', async () => {
@@ -466,7 +477,12 @@ describe('DevLeadBoardStore', () => {
     const { store, file } = await boot()
     await store.update({ ...patch(), updatedBy: actor })
     await rm(file)
-    expect((await failureOf(store.read())).code).toBe('BOARD_NOT_FOUND')
+    await expect(store.read()).resolves.toEqual({
+      revision: 0,
+      updatedAt: new Date(0).toISOString(),
+      projects: [],
+    })
+    expect(store.summary()).toBe('')
     const recreated = board([project()])
     recreated.revision = 7
     await writeFile(file, JSON.stringify(recreated), 'utf8')

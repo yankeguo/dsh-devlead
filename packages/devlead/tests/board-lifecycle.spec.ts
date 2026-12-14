@@ -24,6 +24,7 @@ import {
   FakeSessionPersistence,
   FakeSessionQuery,
   FakeProjectionCache,
+  FakeWorkspaceRegistry,
   bootService,
   createTestSession,
   disposeHarnesses,
@@ -101,6 +102,37 @@ describe('resolveDevLeadStateDir', () => {
 })
 
 describe('service board lifecycle', () => {
+  it('treats an enabled lead workspace without board.json as an empty board', async () => {
+    const workspace = await tempRoot('empty-board')
+    const registry = new FakeWorkspaceRegistry()
+    registry.add({ path: workspace, title: 'empty-board' })
+    const harness = await bootService({
+      enabled: true,
+      leadCwd: workspace,
+      workspaceRegistry: registry,
+    })
+    try {
+      const boardFile = expectedPath(workspace)
+      expect(existsSync(boardFile)).toBe(false)
+      await expect(harness.service.listWorkspaces()).resolves.toEqual([
+        expect.objectContaining({ path: workspace, title: 'empty-board' }),
+      ])
+      expect(harness.service.board.summary()).toBe('')
+      expect(harness.service.boardSummaryFor(harness.lead.agent)).toBe('')
+      expect(harness.service.boardStartError).toBeUndefined()
+      await expect(harness.service.readBoard(harness.lead.agent)).resolves.toEqual({
+        revision: 0,
+        updatedAt: new Date(0).toISOString(),
+        projects: [],
+      })
+      await expect(harness.service.readBoardNote(harness.lead.agent, { project: 'missing' }))
+        .rejects.toMatchObject({ code: 'BOARD_PROJECT_NOT_FOUND' })
+      expect(existsSync(boardFile)).toBe(false)
+    } finally {
+      await harness.dispose()
+    }
+  })
+
   it('activates the board for the enabled lead and precreates its parent', async () => {
     const workspace = await tempRoot('activate')
     const harness = await bootService({ enabled: true, leadCwd: workspace })

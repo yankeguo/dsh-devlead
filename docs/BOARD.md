@@ -172,7 +172,13 @@ schema 错误、未知字段或超限文件会产生带 RFC 6901 JSON pointer �
 前后的 `mtimeMs/size/ino` 指纹，并核对实际 UTF-8 字节数；只有稳定快照才进入缓存。文件持续变化
 时返回可重试的 `BOARD_IO_ERROR`。watcher 出错后，在下一次成功 load 时 rearm。
 
-文件不存在为 `BOARD_NOT_FOUND`；没有 active lead 或绝对原始 workspace 根、该根已不存在
+**`board.json` 不存在是合法的空看板**（例如新 lead 工作区尚未写入过看板）：`read()` 返回
+`{ revision: 0, updatedAt: "1970-01-01T00:00:00.000Z", projects: [] }`，`summary()` 返回空串，
+不抛错也不创建文件；`read({ project })` 与 notes 服务的 project 解析按空看板处理，因项目不存在
+返回 `BOARD_PROJECT_NOT_FOUND`。只有读取快照探测本身确认的缺文件才按空看板处理；已有文件的
+读取、解析、旧 schema 迁移写回、写入或写后校验失败仍归为 `BOARD_IO_ERROR` / `BOARD_INVALID` /
+`BOARD_LIMIT_EXCEEDED` 等真实错误，不会被空看板吞掉。`BOARD_NOT_FOUND` 仅为兼容保留在错误码
+类型中，缺文件读取不再发出它；没有 active lead 或绝对原始 workspace 根、该根已不存在
 （`missing-workspace`），或调用者不是当前 active lead
 时为 `BOARD_DISABLED`。start 的父目录预创建失败、读取故障以及整个写周期中已知的 filesystem
 错误、锁超时和 `FileLockError` 都映射为 `BOARD_IO_ERROR`，领域错误保持原错误码；锁超时文案
@@ -346,8 +352,8 @@ lead。**四个 board/notes 工具都没有文件路径参数**；`project` 只�
 
 返回 `{revision,updatedAt,project:{id,directory},note,operation,changed,deleted?}`，其中 note 是结果或
 被删除的 metadata + `absolutePath`，**不接受也不回传正文**。所有正文读写只能经原生文件工具作用于该路径；
-工具没有 update/append 或 expected_bytes。稳定 notes 相关错误码复用 `BOARD_DISABLED`、`BOARD_NOT_FOUND`、
-`BOARD_INVALID`、`BOARD_PROJECT_NOT_FOUND`、`BOARD_PROJECT_AMBIGUOUS`、`BOARD_REVISION_CONFLICT`、
+工具没有 update/append 或 expected_bytes。稳定 notes 相关错误码复用 `BOARD_DISABLED`、`BOARD_INVALID`、
+`BOARD_PROJECT_NOT_FOUND`、`BOARD_PROJECT_AMBIGUOUS`、`BOARD_REVISION_CONFLICT`、
 `BOARD_LIMIT_EXCEEDED`、`BOARD_IO_ERROR` 与 `BOARD_NOTE_NOT_FOUND`；工具层映射为同 code 的 `HarnessError`。
 
 ## Lead 的 board / notes 工作流引导
@@ -403,7 +409,7 @@ workspace path/title 不再误报 `BOARD_LIMIT_EXCEEDED`。引用是否存在、
 - 返回 `{revision,updatedAt,project,changed[]}`，只返回省略 tasks 的目标项目，不回传整个 board；
   工具层还会防御性剥离 tasks，避免旧 core 或异常结果泄漏完整任务清单。
 
-稳定错误码包括 `BOARD_DISABLED`、`BOARD_NOT_FOUND`、`BOARD_INVALID`、
+稳定错误码包括 `BOARD_DISABLED`、`BOARD_INVALID`、
 `BOARD_PROJECT_NOT_FOUND`、`BOARD_PROJECT_AMBIGUOUS`、`BOARD_REVISION_CONFLICT`、
 `BOARD_LIMIT_EXCEEDED`、`BOARD_IO_ERROR`。这些领域错误（包括 title 歧义和 I/O 故障）在工具层
 映射为带相同 code 的 `HarnessError`。完成态 `presentResult` 只显示摘要，即使项目带有 200 个

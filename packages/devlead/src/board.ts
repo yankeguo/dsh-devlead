@@ -10,7 +10,7 @@
  */
 
 import { watch } from 'node:fs'
-import type { FSWatcher } from 'node:fs'
+import type { FSWatcher, Stats } from 'node:fs'
 import { lstat, mkdir, readFile, stat } from 'node:fs/promises'
 import { basename, dirname, isAbsolute, posix, relative, resolve, sep, win32 } from 'node:path'
 import { withFileLock, writeFileAtomic } from '@deepseek-ai/dsh-atomic-write'
@@ -509,6 +509,10 @@ function emptyBoard(updatedBy: DevLeadBoardUpdatedBy, updatedAt: string): DevLea
   }
 }
 
+/** A missing file is observed as the revision-0 board created by no writer. */
+const EMPTY_BOARD_TIMESTAMP = new Date(0).toISOString()
+const EMPTY_BOARD_UPDATED_BY: DevLeadBoardUpdatedBy = { sessionId: 'devlead', title: 'DevLead' }
+
 function validateUpdateInput(patch: DevLeadBoardUpdate): DevLeadBoardUpdate {
   const normalized = { ...patch, updatedBy: normalizeUpdatedBy(patch.updatedBy) }
   const timestamp = new Date(0).toISOString()
@@ -803,7 +807,13 @@ export class DevLeadBoardStore {
     try {
       await assertFinalComponentNotSymlink(filePath)
       for (let attempt = 0; attempt < DEVLEAD_BOARD_READ_ATTEMPTS; attempt += 1) {
-        const before = await stat(filePath)
+        let before: Stats
+        try {
+          before = await stat(filePath)
+        } catch (error) {
+          if (this.recordMissingFile(error)) return
+          throw error
+        }
         if (!force && this.cache !== undefined && this.lastError === undefined && sameFingerprint(this.fingerprint, before)) {
           this.startWatcher()
           return
@@ -816,8 +826,20 @@ export class DevLeadBoardStore {
           )
           return
         }
-        const content = await readFile(filePath, 'utf8')
-        const after = await stat(filePath)
+        let content: string
+        try {
+          content = await readFile(filePath, 'utf8')
+        } catch (error) {
+          if (this.recordMissingFile(error)) return
+          throw error
+        }
+        let after: Stats
+        try {
+          after = await stat(filePath)
+        } catch (error) {
+          if (this.recordMissingFile(error)) return
+          throw error
+        }
         if (!sameFingerprint(before, after) || Buffer.byteLength(content, 'utf8') !== after.size) continue
         let value: unknown
         try {
@@ -871,12 +893,6 @@ export class DevLeadBoardStore {
         'BOARD_IO_ERROR',
       )
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-        this.cache = undefined
-        this.fingerprint = undefined
-        this.lastError = new DevLeadBoardError(`board file does not exist: ${filePath}`, 'BOARD_NOT_FOUND')
-        return
-      }
       if (error instanceof DevLeadBoardError) {
         this.lastError = error
         return
@@ -888,12 +904,25 @@ export class DevLeadBoardStore {
     }
   }
 
+  /**
+   * Recognize only absence at the file snapshot probes. An ENOENT from the
+   * migration write (or its post-write stat) is a real write/verification
+   * failure and must stay on the outer error path instead of becoming empty.
+   */
+  private recordMissingFile(error: unknown): boolean {
+    if (errorCode(error) !== 'ENOENT') return false
+    this.cache = undefined
+    this.fingerprint = undefined
+    this.lastError = undefined
+    return true
+  }
+
   private async current(): Promise<DevLeadBoard> {
     this.requirePath()
     await this.refresh()
     if (this.lastError !== undefined) throw this.lastError
     if (this.cache === undefined) {
-      throw new DevLeadBoardError('board has no valid snapshot', 'BOARD_NOT_FOUND')
+      return emptyBoard(EMPTY_BOARD_UPDATED_BY, EMPTY_BOARD_TIMESTAMP)
     }
     return this.cache
   }
@@ -972,7 +1001,7 @@ export class DevLeadBoardStore {
         try {
           signal?.throwIfAborted()
           await this.refresh(true)
-          if (this.lastError !== undefined && this.lastError.code !== 'BOARD_NOT_FOUND') throw this.lastError
+          if (this.lastError !== undefined) throw this.lastError
           const timestamp = new Date(this.now()).toISOString()
           const current = this.cache ?? emptyBoard(patch.updatedBy, timestamp)
           let currentProjectRevision = 0

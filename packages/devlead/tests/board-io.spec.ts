@@ -119,6 +119,37 @@ describe('DevLeadBoardStore I/O error surface', () => {
     await expect(store.read()).rejects.toMatchObject({ code: 'BOARD_IO_ERROR' })
   })
 
+  it('maps an ENOENT from the legacy migration write to BOARD_IO_ERROR', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'dsh-devlead-board-migration-write-io-'))
+    roots.push(root)
+    const file = join(root, 'board.json')
+    const legacy = {
+      schemaVersion: 1,
+      revision: 7,
+      updatedAt: '2026-01-01T00:00:00.000Z',
+      updatedBy: actor,
+      projects: [{
+        id: 'legacy',
+        workspace: { path: '/tmp/legacy', title: 'Legacy' },
+        status: 'active',
+        priority: 'medium',
+        goal: '',
+        focus: '',
+        next: '',
+        blockers: [],
+        tasks: [],
+        updatedAt: '2026-01-01T00:00:00.000Z',
+      }],
+    }
+    const original = JSON.stringify(legacy)
+    await writeFile(file, original, 'utf8')
+    const store = new DevLeadBoardStore(file)
+    stores.push(store)
+    writeErrorCode = 'ENOENT'
+    await expect(store.read()).rejects.toMatchObject({ code: 'BOARD_IO_ERROR' })
+    expect(await readFile(file, 'utf8')).toBe(original)
+  })
+
   it.each(['ENOSPC', 'EROFS', 'EFBIG', 'EDQUOT', 'EAGAIN', 'ENOMEM'])(
     'maps %s writes to BOARD_IO_ERROR and preserves bytes',
     async code => {
