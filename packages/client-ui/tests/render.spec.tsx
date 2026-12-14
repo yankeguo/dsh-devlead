@@ -23,7 +23,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ReactElement, ReactNode } from 'react'
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer'
 import type { SessionListState, SessionSnapshot } from '@deepseek-ai/dsh-api-session-controller/client'
-import type { SessionStatusSnapshot } from '@deepseek-ai/dsh-client-ui-session/client'
+import type { SessionStatusSnapshot } from '@deepseek-ai/dsh-client-ui-session-status/client'
 import {
   DEVLEAD_MODE_PROJECTION_KEY,
   DEVLEAD_WATCH_PROJECTION_KEY,
@@ -70,7 +70,7 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
  * surface a browser would render. Native host elements also let the test drive
  * real event handlers instead of calling component internals.
  */
-vi.mock('@deepseek-ai/dsh-client-ui-primitives', () => {
+vi.mock('@deepseek-ai/dsh-client-ui-primitives/client', () => {
   /** Native button forwarding every attribute the toolbar surface binds. */
   const Button = ({ children, ...rest }: {
     readonly children?: ReactNode
@@ -1292,7 +1292,8 @@ describe('useDevLeadAdmission', () => {
       await Promise.resolve()
       await Promise.resolve()
     })
-    expect(consoleError).not.toHaveBeenCalled()
+    expect(consoleError.mock.calls.some(([message]) =>
+      !String(message).includes('react-test-renderer is deprecated'))).toBe(false)
   })
 
   it('keeps a settled failure and retires it when resetKey changes', async () => {

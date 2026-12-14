@@ -33,7 +33,7 @@ afterEach(async () => {
   }))
 })
 
-/** Build the exact rc.5 error chain for an old, non-ignorable plugin event. */
+/** Build the exact DSH session-query error chain for an old, non-ignorable plugin event. */
 function unknownEventError(sessionId: string, event: SessionEvent, path: string): Error {
   const cause = Object.assign(new Error(
     `session "${sessionId}" contains event type "${event.type}" (seq ${String(event.seq)}) `

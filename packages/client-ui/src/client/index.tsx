@@ -47,10 +47,12 @@ import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
 // Type-only: pulls the Session standard kit (`useProjection` seat) into this program.
 import type {} from '@deepseek-ai/dsh-client-ui-session/client'
+// Type-only: pulls the global `useSessionStatus` standard prop into this program.
+import type {} from '@deepseek-ai/dsh-client-ui-session-status/client'
 // Type-only: pulls the ui-workspace SlotMap merge (the sidebar Session-row seats).
 import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
-import type { SessionIdOf } from '@deepseek-ai/dsh-client-ui-slots'
-import { IconGaugeOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
+import type { SessionIdOf } from '@deepseek-ai/dsh-client-ui-slots/client'
+import { IconGaugeOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { DevLeadBar } from './DevLeadBar.tsx'
 import { DevLeadBoardButton, DevLeadBoardTitle } from './DevLeadBoardButton.tsx'
 import { DevLeadBoardPanel } from './DevLeadBoardPanel.tsx'
@@ -67,7 +69,7 @@ import { DevLeadSessionMark } from './DevLeadSessionMark.tsx'
 import { en, zh, type DevLeadKey } from './locales.ts'
 import { ensureStyleTag } from './styles.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** The DevLead surfaces' copy. */
     devlead: DevLeadKey
@@ -87,6 +89,8 @@ export const inject = [
   'locale',
   'sidebarRight',
   'sidebarRightTabs',
+  'uiSession',
+  'uiSession.sessionStatus',
   'workspaces',
 ]
 

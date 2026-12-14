@@ -8,8 +8,8 @@ upgrades **one ordinary session** into a **DevLead session**: it can operate DSH
 their state changes — so one agent can orchestrate multiple repositories inside a standard
 interface the human can see and interact with.
 
-Stable release **0.4.3** · DSH **0.2.2-rc.1 – 0.2.2-rc.5** · one `dsh plugin` command installs
-everything.
+Stable release **0.4.3** · DSH **0.3.0-rc.2** (`^0.3.0-rc.2`) · one `dsh plugin` command
+installs everything.
 
 ## What you get
 
@@ -43,15 +43,15 @@ session.
 
 | Item | Requirement |
 | --- | --- |
-| DSH | **0.2.2-rc.1 – 0.2.2-rc.5** (the plugin and bundle packages declare `engines.dsh: >=0.2.2-rc.1 <0.3.0`; DSH's loader skips bundles whose range does not match) |
+| DSH | **0.3.0-rc.2** (the plugin and bundle packages declare `engines.dsh: ^0.3.0-rc.2`; DSH's loader skips bundles whose range does not match; the 0.2 line is no longer supported) |
 | UI platform | the DSH desktop app or `dsh web`; the DevLead UI renders on the **Web** platform only |
 | Experimental bundles | none required. DevLead is built for the default Web composition (`dsh-base` + `dsh-web-app`) |
-| Agent Teams (optional) | `agent_teams: true` on dispatch needs DSH 0.2.2-rc.2+ and a Host that composes `agent-team` |
+| Agent Teams (optional) | `agent_teams: true` on dispatch needs a Host that composes the Agent Teams service (included in the default 0.3 Web composition) |
 | Worktree isolation (optional) | needs an experimental DSH worktree service composed in the profile; off by default |
-| Node.js / pnpm | only needed to build from source — see [docs/CONTRIBUTING.md](https://github.com/yankeguo/dsh-devlead/blob/main/docs/CONTRIBUTING.md) |
+| Node.js / pnpm | Node.js `^24.22.3 \|\| >=26.13.1` and pnpm 12.16.1 to build from source — see [docs/CONTRIBUTING.md](https://github.com/yankeguo/dsh-devlead/blob/main/docs/CONTRIBUTING.md) |
 
-The full compatibility matrix (per DSH release, including upstream API caveats and upgrade gates)
-is in [docs/COMPATIBILITY.md](https://github.com/yankeguo/dsh-devlead/blob/main/docs/COMPATIBILITY.md).
+The DSH 0.3 compatibility target, migration contract, and upgrade gates are in
+[docs/COMPATIBILITY.md](https://github.com/yankeguo/dsh-devlead/blob/main/docs/COMPATIBILITY.md).
 
 ## Install
 
@@ -73,7 +73,7 @@ To pin an exact version:
 dsh plugin --profile desktop add @yankeguo/dsh-devlead-bundle@0.4.3
 ```
 
-0.4.3 is the stable release of the rc.1–rc.4 contract cleanup and subagent-activity fix. It prevents the
+0.4.3 is the stable release of its rc.1–rc.4 candidates and the subagent-activity fix. It prevents the
 false-completion case where a watched Session's turn ends while its subagent descendants are still running.
 Detail lookups expose best-effort `subagents: { running, total, names? }` (up to five running names), and
 turn-end notifications can carry `subagentsRunning` plus wake text explaining that the Session will wake
@@ -485,8 +485,8 @@ permanent bar on every conversation:
 - **Sidebar marks:** the active DevLead row gets a small sparkle + `LEAD` corner badge with a localized
   aria-label/title, never a whole-row highlight or a change to the shell's selected/hover/focus treatment;
   watched non-lead rows get a quieter target glyph. Both come from summary projections, so they render for
-  cold rows and after a restart without per-row Host reads. DSH 0.2.2-rc.1 does not render the trailing seat on
-  a blank (no-turn-yet) Session row, so a brand-new Session shows its mark after the first turn;
+  cold rows and after a restart without per-row Host reads. DSH does not render the trailing seat on a
+  blank (no-turn-yet) Session row, so a brand-new Session shows its mark after the first turn;
   search results use a separate row surface and show no mark.
 - **Project board (lead-only, on by default):** the tab, its guide entry and the Session-header
   button exist only in the on-screen Session that is the active DevLead; other Sessions (and off/old
@@ -594,7 +594,7 @@ notification carries its last assistant excerpt back, and the DevLead reports):
 - **No cross-process / cross-DSH-instance orchestration;** no custom Remote API; the UI only reads
   projections and goes through commands.
 - **Sidebar mark limitations:** marks appear after the Session's projection cache carries the
-  summary keys; DSH rc.1 renders no trailing seat on blank Session rows before the first turn, and
+  summary keys; DSH does not render a trailing seat on blank Session rows before the first turn, and
   search results show no mark.
 - **Child sessions are ordinary sessions:** they appear in the sidebar and consume model quota
   normally — they are not hidden subagents.

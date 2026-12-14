@@ -5,12 +5,40 @@
 **Session**（会话），创建/续写其他会话、读取会话状态、在会话状态变化时被唤醒，从而在一个
 人类可见、可参与的标准界面里统管多个仓库。
 
-设计与实现的**唯一强信源**是官方 DeepSeek Harness 源码
-（`/Users/guoyk/Workspace/src/deepseek-harness`，以及 npm 上 `0.2.2-rc.1` – `0.2.2-rc.5`
-的已安装 `@deepseek-ai/*` 声明）。类型检查以 rc.1 devDependencies 为准（最旧支持面），
-运行验证覆盖 rc.1–rc.5（见 §10）。任何第三方插件——包括早期参考过的
-`dsh-infini-goal`——只算线索，不作为依据；每条 DSH API 行为都以官方源码或已安装的
-`@deepseek-ai/*` 声明为准。
+设计与实现的**唯一强信源**是官方 DeepSeek Harness **`0.3.0-rc.2`** 的源码与已安装
+`@deepseek-ai/*` 声明。类型检查以根 devDependencies 固定的 `0.3.0-rc.2` 为准，运行验证
+基线为安装版 `0.3.0-rc.2`（见 §10 与 [COMPATIBILITY](COMPATIBILITY.md)）。0.2.x 已不再
+支持。任何第三方插件——包括早期参考过的 `dsh-infini-goal`——只算线索，不作为依据；每条
+DSH API 行为都以官方源码或已安装的 `@deepseek-ai/*` 声明为准。后文带日期或 Phase 编号的
+段落属于历史设计记录；其中与 DSH 0.3 契约冲突的旧 API 描述（如 `ctx.tools.resolve` /
+`when`、`sessionController.modelCatalog`、`cachedSnapshot`、rc.1–rc.5 版本分支）已被下方
+0.3 契约取代。
+
+## DSH 0.3.0-rc.x 当前契约（2026-12-14）
+
+1. **依赖与范围**：6 个可发布包的 `engines.dsh` 与所有 `@deepseek-ai/dsh-*` peer 统一为
+   `^0.3.0-rc.2`；根 devDependencies 固定 `@deepseek-ai/dsh-*@0.3.0-rc.2`、Cordis `~4.2.0`、
+   schemastery `~3.20.0`、zod `4.6.6`，Node `^24.22.3 || >=26.13.1`，客户端 React
+   `^19.3.1`。不再保留 0.2.x 兼容范围或按旧 DSH 版本分支的提示/逻辑。
+2. **Host API**：plugin record API 来自 `@deepseek-ai/dsh-session-store`；Session 数据由
+   `ctx.sessionData` 提供（测试 harness 用内存 `TestSessionDataService` 同步构造并发布
+   Session）。冷预筛使用 `ctx.sessionProjections.getProjectionsFromCache(header, ['devLead'])`，
+   可选 `sessionProjectionCache` 只提供 eager `write(session)`。模型目录读取
+   `ctx.modelController.catalog()`；Agent Teams 只按当前 Host 是否组合 `agentTeams` 判定。
+3. **工具可见性**：工具注册到 `AgentToolRegistry` 并以 `ctx.tools.include(...)` 加入插件作用域。
+   17 个主工具按 `ctx.devLead.isEnabled(agent)` 授予以 DevLead 为根的 Agent；`devlead_report`
+   按 `isSupervised(agent)` 授予被关注子 Session。`agent/created`/`agent/disposed` 立即同步，
+   `devLead`/`devLeadMode`/`devLeadWatch` 的 projection 变化经由合并微任务同步，等待 service
+   的 `session/event` 监听器先更新 hub watch 状态。`systemPrompt.section` 继续按 Agent 条件
+   渲染 policy。
+4. **浏览器**：React 19.3.1 共享运行时；`useSessionStatus`/`SessionStatusSnapshot` 来自
+   `@deepseek-ai/dsh-client-ui-session-status/client`，客户端 `inject` 声明
+   `uiSession`/`uiSession.sessionStatus`，`dsh.client.inject` 声明该包；`ui-slots`/
+   `ui-primitives`/`ui-dockkit` 值导入使用 `/client`。`scripts/client-externals.mjs` 对齐
+   0.3.0-rc.2 的静态外壳模块（`@deepseek-ai/cordis`、`zod`、`@deepseek-ai/dsh-client-store`）、
+   `ui-react` 提供的五个模块与三个 immediate row 的 `/client` 入口。
+
+当前兼容矩阵、0.3 迁移结论与升级门禁以 [COMPATIBILITY](COMPATIBILITY.md) 为准。
 
 ## 0.4.0 当前契约（Batch 1 实现、0.4.0-rc.1 候选与稳定版沿用；覆盖后文 Phase 1/2 的 Proposed 口径）
 
@@ -156,7 +184,7 @@ DSH 的所有读取路径会保留并重放这些记录，但不会把它们投�
 > **实验性扩展点依赖披露（2026-11-20）**：本节列出的全部 durable 状态——`mode` / `watch` /
 > `notification` / `report` / `report-answer` / `reset`——都建立在 DSH 的
 > `appendPluginRecord(session, type, payload)` 与 `PluginRecordMap` 声明上。DSH
-> `0.2.2-rc.1` 与 `0.2.2-rc.5` 的 `packages/core/session/README.md`「Write experimental plugin
+> `0.3.0-rc.2` 的 `@deepseek-ai/dsh-session-store/README.md`「Write experimental plugin
 > records」明确：该 API 只供 `packages/experimental/` 下的包使用，`verify-plugin-record-callers`
 > 会拒绝仓库内其它 production caller，并写明 **“Plugins outside this repository must not call it
 > either”**；`docs/subsystems/session.md`「Plugin records」把 `PluginRecordMap` 定义为实验性包
@@ -166,7 +194,7 @@ DSH 的所有读取路径会保留并重放这些记录，但不会把它们投�
 > 仓库对它的使用是**务实的 workaround，不是公开稳定契约，也没有稳定性或迁移保证**。本地只在
 > `packages/devlead/src/domain.ts:152` 对 `@deepseek-ai/dsh-session/types` 做 `PluginRecordMap`
 > 模块增强，运行时唯一入口是 `packages/devlead/src/record-api.ts` 的 record API facade；它从
-> `@deepseek-ai/dsh-session` 公开入口以 namespace import 探测 `appendPluginRecord` /
+> `@deepseek-ai/dsh-session-store` 公开入口以 namespace import 探测 `appendPluginRecord` /
 > `pluginRecordOf`，二者都来自已发布 npm 包，`types` 子路径也是 DSH 原文指定的声明入口，不是
 > 私有深层导入。若上游移除、收紧或改变 `appendPluginRecord` / `PluginRecordMap` /
 > `pluginRecordOf`，DevLead 的持久状态可能降级为仅内存、部分不可恢复或完全不可恢复；升级
@@ -427,12 +455,12 @@ default: boolean; broken? }[]; reason? }`；`default` 是 Host 有效默认（`s
   （没有跨进程锁）。无 `sessionQuery` 的 Host 只能核对 live；projection cache 的
   stale-negative 窗口与冷 lead 恢复共用同一“mode 写后 eager checkpoint”保障，极端崩溃窗口
   仍无法数学消除。这些边界在 README 已知限制中说明。
-- `listModels`：`assertReady(agent)` 后取 `ctx.get('sessionController')` 的
-  `modelCatalog()`，映射为精简的 `DevLeadModelCatalog`（default / routableProviders /
+- `listModels`：`assertReady(agent)` 后取 `ctx.get('modelController')` 的
+  `catalog()`，映射为精简的 `DevLeadModelCatalog`（default / routableProviders /
   providers+models+reasoning efforts+defaultEffort / failures），丢弃 description/badge 等
   展示字段；provider 或 model 缺 id 的条目、非字符串 routableProviders 防御性丢弃。Host 未组合
-  controller 或读取失败 → `DEVLEAD_SESSION_UNAVAILABLE`。controller 方法不接受 signal，因此
-  只在调用前后检查取消。
+  model controller 或读取失败 → `DEVLEAD_SESSION_UNAVAILABLE`。`catalog()` 不接受 signal，
+  因此只在调用前后检查取消。
 - `createSession`：先在第一个 await 之前**同步预留** watch 槽位（并发调用不会都通过预检后
   才在 setWatching 报超限；槽位在 watch 提交后立即释放，`finally` 兜底）→ 解析目标 Workspace
   （id / 注册路径 / 精确 title / 缺省用 lead 自己的 cwd 并自动注册）→ 校验 `workspace.status() === 'ok'`
@@ -469,9 +497,9 @@ default: boolean; broken? }[]; reason? }`；`default` 是 Host 有效默认（`s
   `model` / `agentTeams`；继承 Host 默认时省略。模型不可用错误（创建前与创建后）都提示调用
   `devlead_list_models` 查看可用 provider/model/effort；Team 是否开启由 lead 按任务判断
   （复杂/多步/并行可开，简单线性省略，人类明确开/关照做）。Team 能力用
-  `ctx.get('agentTeams')` duck-typing 探测，**没有**静态 import：DSH 0.2.2-rc.1 的默认组合
-  没有该服务，`agent_teams: true` 在创建前报 `DEVLEAD_TEAM_UNAVAILABLE`（提示自 rc.2 起提供
-  并默认组合），`false`/省略照常；rc.2+ 组合了服务时按上述路径应用。
+  `ctx.get('agentTeams')` duck-typing 探测，**没有**静态 import：默认 Web 组合已包含该服务；
+  自定义 Host 未组合时，`agent_teams: true` 在创建前报 `DEVLEAD_TEAM_UNAVAILABLE`（文案只
+  说明 Host 未组合服务，不含 DSH 版本要求），`false`/省略照常。
 - `promptSession`：先校验归档与冷会话激活能力（避免"缺 controller 时先 watch 再报错"的
   半应用）→ 自动 watch 在 admission 前提交（失败/取消按上文的补偿语义撤销本次新增）→
   `sessionController.resolveAgent(sessionId)` 拿 live Agent（冷会话会被 resume）→
@@ -492,7 +520,7 @@ default: boolean; broken? }[]; reason? }`；`default` 是 Host 有效默认（`s
   仍失败，按上文的 interrupt 例外保留本次新增的 watch（不补偿），错误文案提示重试 prompt。
 - **排队 inbox 输入：可见 / 可撤 / interrupt 保留策略**（`src/inbox.ts` + `sessionQueuedInputs` /
   `retractQueuedInput` / `admitPrompt`）。Host inbox 是 driver 拥有的 durable 投影
-  （`agent/inbox/spliced` fold），公开契约在 rc.1–rc.5 都提供按条 `remove(messageId)` /
+  （`agent/inbox/spliced` fold），公开契约提供按条 `remove(messageId)` /
   `prepend` / `append` 与稳定消息 id（`MessageBase.id`，fold 强制唯一）。
   - **可见**：`sessionQueuedInputs(agent, sessionId)` 只在目标 live 时返回
     `DevLeadQueuedInput[]`（id / boundary next-turn|next-step / sourceKind / sourceForm? /
@@ -546,7 +574,7 @@ default: boolean; broken? }[]; reason? }`；`default` 是 Host 有效默认（`s
 **Workspace 引用解析（所有带 `workspace` 参数的工具共用）**：`resolveWorkspaceReference`
 按 **id → 注册路径 → 精确 title** 解析。id 是注册表的稳定唯一键；注册路径经
 `workspaceRegistry.resolveByPath` 按 canonical path 唯一匹配（symlink、尾斜杠会先规范化）；
-title 是展示元数据，DSH 0.2.2-rc.1–rc.5 的 WorkspaceRegistry 明确允许不同 canonical path
+title 是展示元数据，DSH WorkspaceRegistry 明确允许不同 canonical path
 共用 display title（源码注释 `Different canonical paths may share a display title`），所以只
 在前两者都不命中时才用。title 匹配对引用与存储值都做 trim，再做**大小写敏感的精确匹配**：
 不做大小写折叠，避免把仅大小写不同的 title 变成第二层歧义与静默近似匹配；`devlead_list_workspaces`
@@ -627,8 +655,9 @@ title 是展示元数据，DSH 0.2.2-rc.1–rc.5 的 WorkspaceRegistry 明确允
   attach-only Session 的 projection 损坏会置 `liveAttachFailure`，让索引显式进入 degraded
   （见下）。
 - **cold 候选预筛**：`sessionQuery.listSessions()` 的 `SessionRecord[]`，跳过 live（上面已处理）
-  与 `header.origin === 'subagent'` 的记录；可选 `sessionProjectionCache` 的
-  `cachedSnapshot(header)?.values?.devLead` 只作分类提示：明确 `enabled === true` 的行计为
+  与 `header.origin === 'subagent'` 的记录；通过
+  `ctx.sessionProjections.getProjectionsFromCache(header, ['devLead'])` 读取持久化缓存，
+  `values.devLead` 只作分类提示：明确 `enabled === true` 的行计为
   active 候选，其余行（disabled / 空 watch / 无法分类）都按 unknown 走有界 exact-fold——
   负判定不可信（stale-negative 会让 foreign supervisor 隐身），只是 active 行不占 64 条读取
   预算。
@@ -788,7 +817,8 @@ DevLead 无需额外工具调用即可判断是否要介入。
 
 可见性：
 
-- tool registration 的 `when` 为 `ctx.devLead.isSupervised(agent)`；该查询是同步的：
+- `devlead_report` 通过 `AgentToolRegistry.set(agent, ['devlead_report'])` 只在
+  `ctx.devLead.isSupervised(agent)` 为真时授予；该查询是同步的：
   `!isEnabled(agent)` + hub 反向索引中恰好一个未被归档的 active lead（多于一个时优先
   `activeSessionId`，否则视为无唯一关注该会话的 active lead）。
 - 系统提示另有 `devlead:report-policy` 段，只对已关注的普通会话注入；内容明确「单向、最终
@@ -916,13 +946,14 @@ DevLead 无需额外工具调用即可判断是否要介入。
    `{ durable: false, queued: true, warning }`，文案明确告知可能丢；这是唯一允许的非持久路径。
    默认 Host 的 e2e 断言 `durable: true`。
 
-释放关系：unwatch / mode off / reset / lead 归档后 `supervisorOf` 返回 undefined，下一次 tool
-`when` 隐藏，伪造调用返回 `DEVLEAD_NOT_SUPERVISED`；已经写入的 report 仍保留到 retention。
+释放关系：unwatch / mode off / reset / lead 归档后 `supervisorOf` 返回 undefined，下一次
+`AgentToolRegistry` 同步移除工具，伪造调用返回 `DEVLEAD_NOT_SUPERVISED`；已经写入的 report
+仍保留到 retention。
 
 #### 4.1.3 问题路由（watched child → lead）
 
 watched 子会话是真实 Session，它自带的 `ask_user_question` 会直接打开子会话自己的问题 UI，
-绕过 lead。工具插件在根上下文注册 `tools/pre-execute` waterfall（rc.1–rc.5 均存在；它在
+绕过 lead。工具插件在根上下文注册 `tools/pre-execute` waterfall（DSH 0.3 tools pipeline 在
 `agent-loop` 执行工具前由 tools pipeline 派发），对每个待执行调用做如下判断：
 
 1. 只处理 `name === 'ask_user_question'` 且带 `agent` 的调用；
@@ -1626,7 +1657,7 @@ question 是唯一「child 需要 lead 回答才能继续」的消息，也是�
 
 **`devlead_report({kind:'question'})` 的流程（推荐路径）**
 
-1. tool 在 supervised child 可见（`when: isSupervised`）。
+1. tool 在 supervised child 通过 `AgentToolRegistry` 可见（`isSupervised`）。
 2. `reportProgress` 走与普通 report 相同的 durable outbox / lead receipt / `action-required`。
 3. 成功且 `durable:true` 时，tool body 调用 `exec.concludeTurn()`；tool 结果是
    `turnEndRequested:true`。它只表示「请求结束 turn」：当前 tool batch 仍会完成，pending
@@ -2395,9 +2426,9 @@ DSH peer 依赖。最小可交付闭环是 1b + 1c + 1d：question 快、answer 
 > 内存 deliveryState）与 policy/UI 文案、指标。工具输入 schema 在 1e 未变化。
 > `devlead_report` 的 question `turnEndRequested`（durable 检查 + 结果/policy）已在 Phase 1c 实现。
 
-17 个主工具都带 `when: ({ agent }) => ctx.devLead.isEnabled(agent)`，只在 DevLead 会话可见；
-`devlead_report` 是唯一的反向面：`when` 为 `ctx.devLead.isSupervised(agent)`，只在被唯一 active lead
-关注的非 DevLead 会话可见（见下文「中途汇报工具」）。
+17 个主工具通过 per-Agent `AgentToolRegistry` 只授予 `ctx.devLead.isEnabled(agent)` 为真的
+DevLead 会话；`devlead_report` 是唯一的反向面：只在 `ctx.devLead.isSupervised(agent)` 为真、
+被唯一 active lead 关注的非 DevLead 会话可见（见下文「中途汇报工具」）。
 
 | 工具 | 参数 | 返回（canonical JSON） |
 | --- | --- | --- |
@@ -2416,7 +2447,7 @@ DSH peer 依赖。最小可交付闭环是 1b + 1c + 1d：question 快、answer 
 | `devlead_retract_input` | `session`(必填), `input_id`(必填，`queuedInputs` 报告的 Host 消息 id) | `DevLeadRetractedInput`（`{ sessionId, inputId, retracted }`；撤本 lead 自投 instruction/correction relay 与 background notice，**拒绝 answer**，幂等） |
 | `devlead_watch_session` | `session`(必填), `watching`(必填 bool) | `DevLeadWatchMutation` |
 | `devlead_notifications` | `limit?`(默认 20，分别作用于通知与汇报两个 digest) | `{ notifications, reports, watched: string[] }`（notification 行带可选 subagentsRunning（turn-end 仍有运行中后代）及 wakeSuppressedByReportId/wakeSuppressionReason（被合并唤醒时）；report 行带诊断 lane 与内存 deliveryState（pending/delivered/digest-only，重启后缺省）；question report 带 `questionStatus`/`answerStatus`/`answerMessageId`/`answeredAt`/`presentedAt`；用 `questionStatus === 'open'` 过滤待答问题） |
-| `devlead_report` | `message`(必填，≤4000 码点), `kind?`(默认 progress；progress/blocked/decision/question/fyi), `summary?`(≤200 码点) | `{ report, durable, queued, warning?, turnEndRequested?, questionId?, guidance? }`（仅已关注非 lead 会话可见；`when: isSupervised`；kind 决定 lane：progress/fyi → background inject 不唤醒（冷 lead/预算满 → digest-only），blocked/decision → action-required steer（16/pair 共享 pending 上限，溢出 `DEVLEAD_DELIVERY_RATE_LIMITED`），question → action-required；durable question 设置 `turnEndRequested:true` + `questionId` + `guidance` 并调用 `exec.concludeTurn()`；memory-only question 不请求结束 turn，warning 追加重述提示） |
+| `devlead_report` | `message`(必填，≤4000 码点), `kind?`(默认 progress；progress/blocked/decision/question/fyi), `summary?`(≤200 码点) | `{ report, durable, queued, warning?, turnEndRequested?, questionId?, guidance? }`（仅已关注非 lead 会话可见；由 `AgentToolRegistry` 按 `isSupervised` 授予；kind 决定 lane：progress/fyi → background inject 不唤醒（冷 lead/预算满 → digest-only），blocked/decision → action-required steer（16/pair 共享 pending 上限，溢出 `DEVLEAD_DELIVERY_RATE_LIMITED`），question → action-required；durable question 设置 `turnEndRequested:true` + `questionId` + `guidance` 并调用 `exec.concludeTurn()`；memory-only question 不请求结束 turn，warning 追加重述提示） |
 | `devlead_remove_workspace` | `workspace`(必填，id / 注册路径 / 精确 title) | `{ workspace, removed }`（注销前快照） |
 | `devlead_archive_session` | `session`(必填，单 Session)，`archived?`(默认 true；false=恢复), `stop_running?` | `{ sessionId, archived, stopped?, watched? }`；归档成功自动 unwatch，每次调用只执行一个原子状态转换 |
 
@@ -2490,8 +2521,8 @@ DSH peer 依赖。最小可交付闭环是 1b + 1c + 1d：question 快、answer 
   关键节点，短任务/线性任务默认不调用。Phase 1e 起 kind 决定 lane：progress/fyi 是可等下一次
   唤醒的非紧急背景（background inject，不唤醒 lead），需要行动用 blocked/decision，需要回答用
   question。
-- **中途汇报工具** `devlead_report` 是唯一不要求 DevLead 模式的工具：`when` 为
-  `ctx.devLead.isSupervised(agent)`（非 enabled + 唯一 active lead 的 watch），schema 只有
+- **中途汇报工具** `devlead_report` 是唯一不要求 DevLead 模式的工具：由 `AgentToolRegistry`
+  按 `ctx.devLead.isSupervised(agent)` 授予（非 enabled + 唯一 active lead 的 watch），schema 只有
   `message` / `kind?` / `summary?`，没有 target（Phase 1e 未改输入 schema）。kind 决定 lane：
   `progress`/`fyi` → background（立即 inject、不请求 wake；冷 lead/归档/预算满 → digest-only，
   预算为每 pair 每 lead turn 8 次 inject + inbox 16 条未消费 background notice）；
@@ -2678,7 +2709,7 @@ UI 有一个开关、两种状态，避免在每个会话上显示常驻条：
     `aria-label`/`title`，屏幕阅读器不依赖位置或颜色。**限制**：Session active 时，shell 的高优先级
     状态点会替换 leading seat，此时常驻 visually-hidden lead 文本不可用，hover card 是补充说明，
     不声称该状态仍有同等的常驻 leading AX 文本。
-  - rc.1 对 blank（尚无 turn）行不渲染 trailing seat：空白新会话上的标记/hover 说明要等第一次
+  - DSH 对 blank（尚无 turn）行不渲染 trailing seat：空白新会话上的标记/hover 说明要等第一次
     turn；active 角标也随 mark 无法显示，这是 shell seat 限制。搜索视图复用另一套结果行，同
     样不挂载这些 seat；搜索期间不显示 active/watched 标识。
 - **右侧栏只读项目看板**：所需服务按官方插件方式静态组合（`remote.workspaceFiles`、
@@ -2760,12 +2791,12 @@ UI 有一个开关、两种状态，避免在每个会话上显示常驻条：
 | `DEVLEAD_NOT_SUPERVISED` | 当前 Session 不是「非 DevLead + 被唯一 active lead watch」；包括自身是 lead、lead off/归档、unwatch、或历史多 watcher 无唯一关注该会话的 active lead |
 | `DEVLEAD_REPORT_RATE_LIMITED` | 已关注 Session 同一 turn 已发送 4 条不同的**非 question** 报告；`question` 报告不计入该预算；同轮相同 kind+message 且结构化内容一致时幂等，不计数 |
 | `DEVLEAD_DELIVERY_RATE_LIMITED` | 同一 lead/child pair 已有 16 条不同的 pending Q1 报告；新报告在 outbox/receipt 写入前拒绝，提示等待下一轮或合并问题；既有 id 重试不受 cap 影响，不静默 eviction |
-| `DEVLEAD_AGENT_NOT_LIVE` | 传入的 Agent 不是注册表中的 live 实例（工具侧绕过 `when` 时也走该码） |
+| `DEVLEAD_AGENT_NOT_LIVE` | 传入的 Agent 不是注册表中的 live 实例（工具侧绕过 per-Agent 可见性直接调用时也走该码） |
 | `DEVLEAD_WORKSPACE_NOT_FOUND` | 指定 Workspace 引用无法解析，或 Host 未组合 Workspace registry；消息说明 id / 注册路径 / 精确 title 三种寻址方式 |
 | `DEVLEAD_WORKSPACE_AMBIGUOUS` | 引用按精确 title 命中多个 Workspace；消息按 registry 顺序列出每个候选的 `id (path)`，要求改用 id 或注册路径 |
 | `DEVLEAD_DIRECTORY_MISSING` | 目录不存在且未显式允许创建（文案提示 retry with `create: true`），或允许创建但创建失败 |
 | `DEVLEAD_MODEL_UNAVAILABLE` | 请求的 provider/model/effort 不可用：Host 未组合 LLM registry、provider 未注册、model 不在该 provider 当前可用列表、或 `resolveCallConfig` 拒绝；消息含完整 route |
-| `DEVLEAD_TEAM_UNAVAILABLE` | 请求 `agent_teams: true` 但 Host 未组合 Agent Teams 服务，或应用 Team 模式失败；消息说明该能力自 DSH 0.2.2-rc.2 起提供/默认组合（rc.1 上可预期），应用阶段还带出已创建的 sessionId |
+| `DEVLEAD_TEAM_UNAVAILABLE` | 请求 `agent_teams: true` 但 Host 未组合 Agent Teams 服务，或应用 Team 模式失败；消息只说明 Host 未组合该服务，应用阶段还带出已创建的 sessionId |
 | `DEVLEAD_SESSION_NOT_FOUND` | 指定 Session 不存在（含 Host 侧 `session/not-found` 映射） |
 | `DEVLEAD_SESSION_ARCHIVED` | Session 已归档，不能续写 |
 | `DEVLEAD_SESSION_ACTIVE` | Session 仍有活动（turn / subagent / job / schedule），未传 `stop_running` 时拒绝归档；消息列出活动种类（item 最多 3 条） |
@@ -2839,7 +2870,7 @@ UI 有一个开关、两种状态，避免在每个会话上显示常驻条：
   `active.spec.ts` 覆盖 `lastEnabledAt`（reset/坏记录）、`rankActiveSessions` 的确定性排序、
   `activeSessionLabel` 与两种 refusal 文案。
 - `tool`：用 fake `ctx.devLead` + fake `ctx.tools`/`ctx.systemPrompt` 捕获工具定义，验证
-  `when` gating、参数校验、值渲染、编译期 schema↔protocol 一致性、运行时 output schema
+  `AgentToolRegistry` per-Agent 可见性 gating、参数校验、值渲染、编译期 schema↔protocol 一致性、运行时 output schema
   校验、错误翻译、17 个主工具 + 1 个汇报工具的 execute 转发与取消信号转发（含两个 notes 工具的
   参数/结果/正文不进 presentation，以及 `listAgentPresets` 的 roster /
   unavailable / 失败投影）、presentCall replay 纯净性，以及
@@ -2917,7 +2948,7 @@ UI 有一个开关、两种状态，避免在每个会话上显示常驻条：
   scratch workspace 被初始化成真实 git 仓库（一次 seed commit），因此是真实 Git happy path。
   阶段 3 停实例 → 链接同一个 probe 包并叠加 probe patch 重启（关闭工具不需要实验 bundle，
   因此 `--no-worktree` 也会运行）→ probe 的 `devlead-e2e-inspect` 用真实
-  `ctx.tools.resolve` 报告该 Agent 一步可见的工具集（模式开启时恰好 17 个主 `devlead_*`，已关注子会话恰好 1 个 `devlead_report`，
+  `ToolStep.capture(ctx.tools, agent).declarations` 报告该 Agent 一步可见的工具集（模式开启时恰好 17 个主 `devlead_*`，已关注子会话恰好 1 个 `devlead_report`，
   模式关闭时为 0），用 `ctx.systemPrompt.assemble` 取 `devlead:policy` section（判断式自主
   关闭、安全边界、有限可行性判断/开放问题/深挖交接；关闭时为空文本）；`devlead-e2e-close`
   通过 `ctx.devLead` 归档一个已 prompt 的子会话（durable archive 集合 + archived 视图/列表行、
@@ -2927,16 +2958,14 @@ UI 有一个开关、两种状态，避免在每个会话上显示常驻条：
   `DEVLEAD_INVALID_INPUT`；随后注销 scratch Workspace（注册表移除、目录/标记文件/Session
   日志仍在、Session 变未分组）并重新注册同一目录（新 Workspace id、不继承旧 Session）。
   `devlead-e2e-dispatch` 读取真实 `ctx.devLead.listModels` 的精简目录（default/providers/
-  failures，无凭据时 providers 为空也如实上报）、`controller.modelCatalog()`（目录为空时回退到
+  failures，无凭据时 providers 为空也如实上报）、`ctx.modelController.catalog()`（目录为空时回退到
   部署默认 route 再尝试）与 `agentDefaultModel`：创建“模型固定 / Agent Teams / 显式关闭 / 省略设置”四类子
   Session，断言结果字段、子 Agent `model.current()`、durable `model/selection` 与 `team/mode`
   事件、省略时结果字段不出现、不可用 model id 在创建前报 `DEVLEAD_MODEL_UNAVAILABLE` 且不新增
   Session、profile 默认模型前后完全一致；若 Host 无 provider 凭据导致模型目录为空，正向模型
-  检查记为 **SKIP** 并报告原因（不伪造），Team 与负路径仍真实校验。Team 分支按运行时版本
-  自适应：rc.1（默认组合无 `agent-team`）断言 `agent_teams:true` 报 `DEVLEAD_TEAM_UNAVAILABLE`
-  且不创建 Session、错误文案含 rc.2 要求、显式 false 仍可用；rc.2+ 断言启用成功、durable
-  `team/mode` 与 false 关闭。版本与探测不一致会直接失败（rc.1 出现服务或 rc.2+ 缺少服务都能
-  暴露）。
+  检查记为 **SKIP** 并报告原因（不伪造），Team 与负路径仍真实校验。默认 0.3 组合包含
+  Agent Teams，因此直接断言 `agent_teams: true` 启用成功、durable `team/mode` 与 false 关闭；
+  旧版本自适应分支已删除。E2E 入口要求 DSH 版本满足 `^0.3.0-rc.2`（含 prerelease）。
   patch 与 installed 两条加载流都跑完整多阶段；`--no-worktree` 跳过阶段 2（阶段 1、1b、3 仍
   运行，调试用）。每阶段 check 总数已 pin（`EXPECTED_CHECKS`，删/增 check 未更新 pin 会失败），
   PASS 与 SKIP 分开输出；当前 0.4.3（与 0.4.2 相同）pin 以脚本为准（phase 1=30、1b=18、2=24、

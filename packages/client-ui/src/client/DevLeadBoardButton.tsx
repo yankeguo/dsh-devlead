@@ -1,7 +1,7 @@
 /** Session-header entry that opens the read-only DevLead board tab. */
-import { Button, IconGaugeOutlineRegular, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, IconGaugeOutlineRegular, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { SessionListState } from '@deepseek-ai/dsh-api-session-controller/client'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import {
   currentDevLeadBoardConfig,
   resolveDevLeadBoardSessionConfig,

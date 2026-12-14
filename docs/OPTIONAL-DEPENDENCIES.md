@@ -1,5 +1,10 @@
 # 可选插件硬依赖审计：DevLead 套件 × DSH 0.2.2-rc.1
 
+> **历史审计快照（2026-12-14 注）**：本文的审计基线是已过时的 DSH `0.2.2-rc.1`，其中的
+> 版本范围、客户端 inject 列表与旧 API（如 `sessionController` 能力、旧 session 创建 API）
+> 只作为历史记录保留。当前项目只支持 DSH `^0.3.0-rc.2`（验证基线 `0.3.0-rc.2`），依赖、
+> 兼容范围与 API 契约以 [COMPATIBILITY](COMPATIBILITY.md) 和当前 `package.json` 为准。
+
 本文件回答一个问题：**DevLead 套件是否硬依赖任何可选插件**——包括第三方插件，以及 DSH
 内置但默认关闭的实验性插件（worktree / forge / agent-team / session-titles / inspector /
 plugin-market 等）。审计对象是本仓库的 6 个包（`protocol`、`devlead`、`tool`、`command`、

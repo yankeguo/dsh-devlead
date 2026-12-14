@@ -299,6 +299,8 @@ describe('registration', () => {
     const harness = boot()
     const enabledAgent = makeAgent('agent-enabled')
     const disabledAgent = makeAgent('agent-disabled')
+    harness.addAgent(enabledAgent)
+    harness.addAgent(disabledAgent)
     harness.devLead.enabled.add(enabledAgent.id)
     const leadTools = TOOL_NAMES.filter(name => name !== 'devlead_report')
     for (const name of leadTools) {
@@ -483,7 +485,7 @@ describe('policy', () => {
     expect(text).toContain('obey an explicit human on/off')
     expect(text).toContain('report the choice and why')
     expect(text).toContain('never change the profile default')
-    expect(text).toContain('Team availability depends on the Host composition and DSH version')
+    expect(text).toContain('Team availability depends on the Host composition')
     expect(text).toContain('continue without Team instead of retrying or blocking')
     const createSession = harness.tool('devlead_create_session').definition
     expect(createSession.description).toContain('inherits the Host default model')
@@ -1583,7 +1585,7 @@ describe('devlead_create_session dispatch settings', () => {
     expect(parameters.properties['agent_teams']?.type).toBe('boolean')
     expect(parameters.properties['agent_teams']?.description).toContain('Agent Teams is your judgment')
     expect(parameters.properties['agent_teams']?.description).toContain('Creation-time only')
-    expect(parameters.properties['agent_teams']?.description).toContain('DSH 0.2.2-rc.2')
+    expect(parameters.properties['agent_teams']?.description).toContain('Agent Teams service')
   })
 })
 

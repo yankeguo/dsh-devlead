@@ -17,15 +17,15 @@
     "README.md"
   ],
   "peerDependencies": {
-    "@deepseek-ai/cordis": "~4.1.0",
-    "@deepseek-ai/dsh-commands": ">=0.2.2-rc.1 <0.3.0"
+    "@deepseek-ai/cordis": "~4.2.0",
+    "@deepseek-ai/dsh-commands": "^0.3.0-rc.2"
   },
   "dependencies": {
     "@yankeguo/dsh-devlead": "workspace:*",
     "@yankeguo/dsh-devlead-protocol": "workspace:*"
   },
   "engines": {
-    "dsh": ">=0.2.2-rc.1 <0.3.0"
+    "dsh": "^0.3.0-rc.2"
   },
   "publishConfig": {
     "access": "public"

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Agent } from '@deepseek-ai/dsh-agent'
-import { SessionSeq, appendPluginRecord, pluginRecordOf } from '@deepseek-ai/dsh-session'
+import { SessionSeq } from '@deepseek-ai/dsh-session'
+import { appendPluginRecord, pluginRecordOf } from '@deepseek-ai/dsh-session-store'
 import type { Session } from '@deepseek-ai/dsh-session'
 import type { PluginRecordType } from '@deepseek-ai/dsh-session/types'
 import {

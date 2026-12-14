@@ -14,8 +14,15 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import { defineTool } from '@deepseek-ai/dsh-tools'
+import { AgentToolRegistry } from '@deepseek-ai/dsh-tools/pipeline'
+import type {} from '@deepseek-ai/dsh-session-projection'
 import { childReportLane } from '@yankeguo/dsh-devlead'
 import type { DevLeadReport } from '@yankeguo/dsh-devlead-protocol'
+import {
+  DEVLEAD_MODE_PROJECTION_KEY,
+  DEVLEAD_PROJECTION_KEY,
+  DEVLEAD_WATCH_PROJECTION_KEY,
+} from '@yankeguo/dsh-devlead-protocol'
 import {
   TOOL_ARGUMENT_KEYS,
   archiveSessionRequest,
@@ -88,10 +95,13 @@ import {
 export const name = 'tool-devlead'
 
 /** Services this plugin needs: the DevLead core, tool registration, and prompt sections. */
-export const inject = ['devLead', 'tools', 'systemPrompt']
+export const inject = ['agents', 'devLead', 'sessionProjections', 'tools', 'systemPrompt']
 
 /** Newest retained mid-turn reports `devlead_get_session` adds when reading the lead itself. */
 const SELF_REPORTS_LIMIT = 5
+
+/** Registered model tools that are visible only while DevLead mode is enabled. */
+const LEAD_TOOL_NAMES = Object.keys(TOOL_PARAMETERS).filter(name => name !== 'devlead_report')
 
 /**
  * Assemble the diagnostic lane/deliveryState facts of one retained report for
@@ -282,6 +292,7 @@ const ARCHIVE_SESSION_DESCRIPTION =
  * @param ctx - context carrying the DevLead, tool, and system-prompt services.
  */
 export function apply(ctx: Context): void {
+  const tools = new AgentToolRegistry()
   // DevLead steering is delegation-shaped, so the policy sits with the
   // subagent guidance in the tool section ordering.
   ctx.systemPrompt.section({
@@ -322,9 +333,9 @@ export function apply(ctx: Context): void {
     order: ctx.systemPrompt.getContextOrder('WEB_SURFACE') + 10,
     text: ({ agent }) => agent === undefined ? '' : ctx.devLead.boardSummaryFor(agent),
   })
-  registerDevLeadBoardTools(ctx)
+  registerDevLeadBoardTools(ctx, tools)
 
-  ctx.tools.register(defineTool({
+  tools.register(defineTool({
     name: 'devlead_list_workspaces',
     description: LIST_WORKSPACES_DESCRIPTION,
     parameters: TOOL_PARAMETERS.devlead_list_workspaces,
@@ -339,9 +350,9 @@ export function apply(ctx: Context): void {
         }
       })
     },
-  }), { when: ({ agent }) => ctx.devLead.isEnabled(agent) })
+  }))
 
-  ctx.tools.register(defineTool({
+  tools.register(defineTool({
     name: 'devlead_list_models',
     description: LIST_MODELS_DESCRIPTION,
     parameters: TOOL_PARAMETERS.devlead_list_models,
@@ -355,9 +366,9 @@ export function apply(ctx: Context): void {
         return modelCatalogValue(await ctx.devLead.listModels(agent, exec.signal))
       })
     },
-  }), { when: ({ agent }) => ctx.devLead.isEnabled(agent) })
+  }))
 
-  ctx.tools.register(defineTool({
+  tools.register(defineTool({
     name: 'devlead_list_agent_presets',
     description: LIST_AGENT_PRESETS_DESCRIPTION,
     parameters: TOOL_PARAMETERS.devlead_list_agent_presets,
@@ -371,9 +382,9 @@ export function apply(ctx: Context): void {
         return agentPresetCatalogValue(await ctx.devLead.listAgentPresets(agent, exec.signal))
       })
     },
-  }), { when: ({ agent }) => ctx.devLead.isEnabled(agent) })
+  }))
 
-  ctx.tools.register(defineTool({
+  tools.register(defineTool({
     name: 'devlead_use_workspace',
     description: USE_WORKSPACE_DESCRIPTION,
     parameters: TOOL_PARAMETERS.devlead_use_workspace,
@@ -397,9 +408,9 @@ export function apply(ctx: Context): void {
         return { workspace: workspaceValue(workspace) }
       })
     },
-  }), { when: ({ agent }) => ctx.devLead.isEnabled(agent) })
+  }))
 
-  ctx.tools.register(defineTool({
+  tools.register(defineTool({
     name: 'devlead_list_sessions',
     description: LIST_SESSIONS_DESCRIPTION,
     parameters: TOOL_PARAMETERS.devlead_list_sessions,
@@ -424,9 +435,9 @@ export function apply(ctx: Context): void {
         }
       })
     },
-  }), { when: ({ agent }) => ctx.devLead.isEnabled(agent) })
+  }))
 
-  ctx.tools.register(defineTool({
+  tools.register(defineTool({
     name: 'devlead_create_session',
     description: CREATE_SESSION_DESCRIPTION,
     parameters: TOOL_PARAMETERS.devlead_create_session,
@@ -440,9 +451,9 @@ export function apply(ctx: Context): void {
         return createdSessionValue(created)
       })
     },
-  }), { when: ({ agent }) => ctx.devLead.isEnabled(agent) })
+  }))
 
-  ctx.tools.register(defineTool({
+  tools.register(defineTool({
     name: 'devlead_get_session',
     description: GET_SESSION_DESCRIPTION,
     parameters: TOOL_PARAMETERS.devlead_get_session,
@@ -475,9 +486,9 @@ export function apply(ctx: Context): void {
         }
       })
     },
-  }), { when: ({ agent }) => ctx.devLead.isEnabled(agent) })
+  }))
 
-  ctx.tools.register(defineTool({
+  tools.register(defineTool({
     name: 'devlead_prompt_session',
     description: PROMPT_SESSION_DESCRIPTION,
     parameters: TOOL_PARAMETERS.devlead_prompt_session,
@@ -508,9 +519,9 @@ export function apply(ctx: Context): void {
         return promptedSessionValue(prompted)
       })
     },
-  }), { when: ({ agent }) => ctx.devLead.isEnabled(agent) })
+  }))
 
-  ctx.tools.register(defineTool({
+  tools.register(defineTool({
     name: 'devlead_retract_input',
     description: RETRACT_INPUT_DESCRIPTION,
     parameters: TOOL_PARAMETERS.devlead_retract_input,
@@ -528,9 +539,9 @@ export function apply(ctx: Context): void {
         )
       })
     },
-  }), { when: ({ agent }) => ctx.devLead.isEnabled(agent) })
+  }))
 
-  ctx.tools.register(defineTool({
+  tools.register(defineTool({
     name: 'devlead_watch_session',
     description: WATCH_SESSION_DESCRIPTION,
     parameters: TOOL_PARAMETERS.devlead_watch_session,
@@ -549,9 +560,9 @@ export function apply(ctx: Context): void {
         return watchMutationValue(mutation)
       })
     },
-  }), { when: ({ agent }) => ctx.devLead.isEnabled(agent) })
+  }))
 
-  ctx.tools.register(defineTool({
+  tools.register(defineTool({
     name: 'devlead_notifications',
     description: NOTIFICATIONS_DESCRIPTION,
     parameters: TOOL_PARAMETERS.devlead_notifications,
@@ -574,9 +585,9 @@ export function apply(ctx: Context): void {
         }
       })
     },
-  }), { when: ({ agent }) => ctx.devLead.isEnabled(agent) })
+  }))
 
-  ctx.tools.register(defineTool({
+  tools.register(defineTool({
     name: 'devlead_report',
     description: REPORT_DESCRIPTION,
     parameters: TOOL_PARAMETERS.devlead_report,
@@ -622,9 +633,9 @@ export function apply(ctx: Context): void {
         }
       })
     },
-  }), { when: ({ agent }) => ctx.devLead.isSupervised(agent) })
+  }))
 
-  ctx.tools.register(defineTool({
+  tools.register(defineTool({
     name: 'devlead_remove_workspace',
     description: REMOVE_WORKSPACE_DESCRIPTION,
     parameters: TOOL_PARAMETERS.devlead_remove_workspace,
@@ -642,9 +653,9 @@ export function apply(ctx: Context): void {
         return removedWorkspaceValue(removed)
       })
     },
-  }), { when: ({ agent }) => ctx.devLead.isEnabled(agent) })
+  }))
 
-  ctx.tools.register(defineTool({
+  tools.register(defineTool({
     name: 'devlead_archive_session',
     description: ARCHIVE_SESSION_DESCRIPTION,
     parameters: TOOL_PARAMETERS.devlead_archive_session,
@@ -664,5 +675,43 @@ export function apply(ctx: Context): void {
         }))
       })
     },
-  }), { when: ({ agent }) => ctx.devLead.isEnabled(agent) })
+  }))
+
+  // Including after registration lets a name conflict fail this plugin at load.
+  ctx.tools.include(tools)
+
+  const sync = (agent: Agent): void => {
+    const names = ctx.devLead.isEnabled(agent)
+      ? LEAD_TOOL_NAMES
+      : ctx.devLead.isSupervised(agent)
+        ? ['devlead_report']
+        : []
+    tools.set(agent, names)
+  }
+  const syncAll = (): void => {
+    for (const agent of ctx.agents.list()) sync(agent)
+  }
+  let syncScheduled = false
+  const scheduleSyncAll = (): void => {
+    if (syncScheduled) return
+    syncScheduled = true
+    queueMicrotask(() => {
+      syncScheduled = false
+      syncAll()
+    })
+  }
+  ctx.on('agent/created', ({ agent }) => { sync(agent); return undefined })
+  ctx.on('agent/disposed', ({ agent }) => { tools.set(agent, []) })
+  ctx.sessionProjections.onEventChanged((_session, changes) => {
+    if (changes.some(change =>
+      change.key === DEVLEAD_PROJECTION_KEY
+      || change.key === DEVLEAD_MODE_PROJECTION_KEY
+      || change.key === DEVLEAD_WATCH_PROJECTION_KEY)) {
+      // Let the service's own Session-event listeners update the active lead
+      // and hub watch index before recomputing each Agent's visible tools.
+      scheduleSyncAll()
+    }
+  })
+  // Agents created before this plugin loaded receive no creation event.
+  syncAll()
 }

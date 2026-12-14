@@ -15,9 +15,9 @@
  * leading seat's visually hidden companion and in the row's hover card.
  */
 
-import { IconGoalOutlineRegular, IconSparkleRegular } from '@deepseek-ai/dsh-client-ui-primitives'
+import { IconGoalOutlineRegular, IconSparkleRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { SessionListState } from '@deepseek-ai/dsh-api-session-controller/client'
-import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 // Type-only: pulls the ui-workspace SlotMap merge (the sidebar Session-row seats).
 import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
 import { devLeadRowEnabled, devLeadRowSummaryOf, devLeadRowWatched } from './sessionMark.ts'

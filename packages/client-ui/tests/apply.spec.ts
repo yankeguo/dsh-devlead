@@ -21,7 +21,7 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 // The primitives package is a browser platform module whose own dependencies
 // (e.g. `clsx`) are supplied by the DSH shell bundle, not by this workspace's
 // node_modules; registration wiring only needs the component identities.
-vi.mock('@deepseek-ai/dsh-client-ui-primitives', () => {
+vi.mock('@deepseek-ai/dsh-client-ui-primitives/client', () => {
   const Placeholder = (): null => null
   const GaugeIcon = ({ size }: { readonly size?: number }) => createElement('span', {
     'data-mock-icon': 'gauge',
@@ -75,7 +75,7 @@ interface FakeGuideEntry {
 
 /**
  * Controlled stand-in for the shipped GuideBody EntryBox rendering contract.
- * DSH rc.1 and current master pass 26px with a description and 22px without;
+ * DSH passes 26px with a description and 22px without;
  * the separate Session-header menu action owns the 18px gauge assertion.
  */
 function ShellGuideEntry({ entry }: { readonly entry: FakeGuideEntry }) {
@@ -381,6 +381,8 @@ describe('client apply', () => {
       'locale',
       'sidebarRight',
       'sidebarRightTabs',
+      'uiSession',
+      'uiSession.sessionStatus',
       'workspaces',
     ])
   })

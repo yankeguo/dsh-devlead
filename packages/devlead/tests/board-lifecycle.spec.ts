@@ -25,6 +25,7 @@ import {
   FakeSessionQuery,
   FakeProjectionCache,
   bootService,
+  createTestSession,
   disposeHarnesses,
   seedPersistedLead,
 } from './harness.ts'
@@ -162,7 +163,7 @@ describe('service board lifecycle', () => {
     try {
       expect(harness.service.board.path).toBe(expectedPath(workspaceA))
       // A second top-level Session in another workspace becomes the only lead.
-      const sessionB = harness.ctx.sessions.create(SessionId('board-lead-b'), { meta: { cwd: workspaceB } })
+      const sessionB = createTestSession(harness.ctx, SessionId('board-lead-b'), { meta: { cwd: workspaceB } })
       const agentB = new FakeAgent(sessionB)
       harness.agents.add(agentB)
 
@@ -233,7 +234,7 @@ describe('service board lifecycle', () => {
       expect(store.path).toBe(expectedPath(workspace))
       // Resume: the cold Session becomes an Agent; reconciliation keeps the
       // same workspace file and does not churn the store.
-      const lead = harness.ctx.sessions.create(SessionId('cold-live-lead'), { meta: { cwd: workspace } })
+      const lead = createTestSession(harness.ctx, SessionId('cold-live-lead'), { meta: { cwd: workspace } })
       const agent = new FakeAgent(lead)
       harness.agents.add(agent)
       harness.ctx.emit('agent/created', { agent: agent.agent, source: 'resume' } as never)
@@ -356,7 +357,7 @@ describe('service board lifecycle', () => {
 
       // A later lead in an existing workspace recovers a normal board.
       const workspaceB = await tempRoot('missing-workspace-recover')
-      const sessionB = harness.ctx.sessions.create(SessionId('board-missing-recover-b'), { meta: { cwd: workspaceB } })
+      const sessionB = createTestSession(harness.ctx, SessionId('board-missing-recover-b'), { meta: { cwd: workspaceB } })
       const agentB = new FakeAgent(sessionB)
       harness.agents.add(agentB)
       await harness.service.setEnabled(harness.lead.agent, false)

@@ -185,9 +185,9 @@ for (const { dir, dirPath, manifest } of manifests) {
   }
   for (const [name, spec] of Object.entries(peers)) {
     if (name.startsWith('@yankeguo/')) continue
-    // A DSH peer must be a range: an exact rc.1 pin still loads (engines.dsh is
-    // decisive) but makes a profile's pnpm peer check report unmet peers on
-    // every later rc, so keep the regression guard.
+    // A DSH peer must be a range: an exact 0.3.0-rc.2 pin still loads
+    // (engines.dsh is decisive) but makes a profile's pnpm peer check report
+    // unmet peers on every later 0.3.0 rc, so keep the regression guard.
     if (name.startsWith('@deepseek-ai/dsh-') && semver.valid(spec) !== null) {
       fail(`${label}: DSH peer ${name}@${spec} must be a range covering every supported rc, not an exact version`)
     }
@@ -196,7 +196,7 @@ for (const { dir, dirPath, manifest } of manifests) {
       fail(`${label}: peer ${name} is not installed at the root for type checking; add it to devDependencies`)
     } else {
       // The root devDependency is what tsc resolves. It must lie inside the peer
-      // range (a peer range may span every supported DSH rc), so check
+      // range (a peer range may span later 0.3.0 rc builds), so check
       // satisfaction rather than string equality; the installed minimum is the
       // version the types actually come from.
       const installed = semver.minVersion(rootSpec)
@@ -273,11 +273,11 @@ for (const { dir, dirPath, manifest } of manifests) {
       }
       if (!packageName.startsWith('@deepseek-ai/')) continue
       if (typeOnly) continue
-      // A browser source may only import platform-singleton modules.
+      // A browser source may only import modules in the DSH shared baseline.
       const browserSource = file.includes('/src/client/')
       if (browserSource) {
         if (!CLIENT_EXTERNALS.has(specifier)) {
-          fail(`${relative}: browser bundle imports ${specifier}, which is not a DSH platform-singleton module`)
+          fail(`${relative}: browser bundle imports ${specifier}, which is not in the DSH shared module baseline`)
         }
         continue
       }
@@ -349,7 +349,7 @@ if (bundle === undefined) {
   }
   if (bundle.manifest.dsh.bundle.listedByDefault !== undefined
     && typeof bundle.manifest.dsh.bundle.listedByDefault !== 'boolean') {
-    fail(`${label}: dsh.bundle.listedByDefault must be a boolean (as DSH 0.2.2-rc.1 requires)`)
+    fail(`${label}: dsh.bundle.listedByDefault must be a boolean`)
   }
   if (typeof bundle.manifest.icon !== 'string' || !existsSync(join(bundle.dirPath, bundle.manifest.icon))) {
     fail(`${label}: bundle icon is missing`)

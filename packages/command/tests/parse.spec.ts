@@ -100,7 +100,7 @@ describe('parseDevLeadCommand', () => {
   })
 
   it('rejects a complete command line instead of guessing the client contract', () => {
-    // No DSH 0.2.2-rc.1 adapter passes a complete line: the CommandRuntime
+    // No DSH adapter passes a complete line: the CommandRuntime
     // strips the name and separator before every handler. Surfacing the
     // violation loudly beats silently accepting a malformed rawInput.
     for (const line of ['/devlead', '/devlead on', '/devlead watch session-alpha']) {

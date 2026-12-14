@@ -82,18 +82,20 @@ dsh plugin --profile desktop add @yankeguo/dsh-devlead-bundle
 
 ## Requirements
 
-- DSH `0.2.2-rc.1`–`0.2.2-rc.5` (the package declares `engines.dsh: >=0.2.2-rc.1 <0.3.0`; this checkout's devDependencies pin rc.1 for the oldest-API typecheck).
+- DSH `0.3.0-rc.2` (the package declares `engines.dsh: ^0.3.0-rc.2`; this checkout's devDependencies pin 0.3.0-rc.2 for the current-API typecheck).
 - Peer services `agents`, `sessions`, `sessionProjections` (provided by the default `dsh-base`
   composition). The board file uses the peer library `@deepseek-ai/dsh-atomic-write`
   (`writeFileAtomic` / `withFileLock`), which the installed DSH runtime provides.
-- Optional, probed at call time: `workspaceRegistry`, `sessionController`, `sessionTitle`,
+- Optional, probed at call time: `workspaceRegistry`, `sessionController`, `modelController`
+  (read-only Host model catalog discovery), `sessionTitle`,
   `agentPresets` (read-only preset roster discovery), `sessionQuery`, `sessionProjectionCache`
-  (cold-lead rehydration pre-filter), `sessionPersistence` (durable-corpus readiness barrier),
+  (optional eager checkpoint writer; cold-lead rehydration reads the persisted state cache through
+  `sessionProjections`), `sessionPersistence` (durable-corpus readiness barrier),
   `storageDomain` (durable report outbox and archived-holder tombstones), and the experimental
   `worktrees` capability. Missing optional services degrade to fewer features or
   structured domain errors; no experimental package is imported, injected, or declared.
 - Cold-lead rehydration: at plugin load the hub rebuilds its watch index from durable state
-  (`sessionQuery` listing → projection-cache pre-filter → exact fold; unclassified rows are capped
+  (`sessionQuery` listing → persisted projection-cache pre-filter through `sessionProjections` → exact fold; unclassified rows are capped
   at 64 full-log reads per bounded attempt, with a saved cursor). Without a projection cache every cold
   candidate uses the same bounded exact fold. A precise unknown-non-ignorable legacy event can trigger
   read-only recovery of the complete current v4 JSONL artifact; all DevLead records still use the strict

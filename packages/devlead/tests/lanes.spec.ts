@@ -17,7 +17,8 @@
  */
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { SessionId, appendPluginRecord } from '@deepseek-ai/dsh-session'
+import { SessionId } from '@deepseek-ai/dsh-session'
+import { appendPluginRecord } from '@deepseek-ai/dsh-session-store'
 import type { Session, TurnEndReason } from '@deepseek-ai/dsh-session'
 import {
   DEVLEAD_REPORT_RECORD_TYPE,
@@ -41,6 +42,7 @@ import {
   attachPersistedLead,
   bootHub,
   bootService,
+  createTestSession,
   disposeHarnesses,
   flushMicrotasks,
   messageText,
@@ -445,7 +447,7 @@ describe('background budgets (Phase 1e)', () => {
     installFakeTimers()
     const harness = await bootHub({ batchMs: 0 })
     const lead = onlyLead(harness)
-    const other = harness.ctx.sessions.create(SessionId('hub-other-child'))
+    const other = createTestSession(harness.ctx, SessionId('hub-other-child'))
     appendPluginRecord(lead.session, DEVLEAD_WATCH_RECORD_TYPE, watchRecord([
       String(harness.watched.id), String(other.id),
     ], T0 + 1))

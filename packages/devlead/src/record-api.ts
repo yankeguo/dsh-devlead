@@ -12,7 +12,7 @@
  * @module @yankeguo/dsh-devlead
  */
 
-import * as dshSessionRecordApi from '@deepseek-ai/dsh-session'
+import * as dshSessionRecordApi from '@deepseek-ai/dsh-session-store'
 import type { Session, SessionEvent } from '@deepseek-ai/dsh-session'
 import type {
   PluginRecord,

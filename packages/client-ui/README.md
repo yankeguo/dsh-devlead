@@ -85,7 +85,7 @@ still uses. The two surfaces and `useDevLeadAdmission` have React render tests u
 by a second-module-instance test (`vi.resetModules()` + dynamic import).
 
 Known UI limits: the marks are subject to the projection-cache backfill described in the repository
-README; DSH 0.2.2-rc.1 does not render the trailing seat on a blank (no-turn-yet) Session row; and
+README; DSH does not render the trailing seat on a blank (no-turn-yet) Session row; and
 search results use a separate row surface without that seat, so marks are absent while searching.
 
 ## Install

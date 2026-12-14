@@ -20,7 +20,7 @@
  *
  *   `devlead-e2e-inspect` (phase 3)
  *     Resolve the tools a real model step would see for the calling Agent
- *     (`ctx.tools.resolve` + the admitted `ResolvedToolSet`) and assemble the
+ *     (`ToolStep.capture` + its declared tool definitions) and assemble the
  *     prompt section text (`ctx.systemPrompt.assemble`), so the harness can
  *     assert the conditional DevLead tool surface and the resident policy for
  *     enabled and disabled modes.
@@ -61,7 +61,7 @@
 
   `devlead-e2e-question-turn` (phase 3)
     Create a watched child and run one REAL prompted turn against a scripted
-    `llm/stream` script (the rc.5 MockAdapter chunk recipe; no provider
+    `llm/stream` script (the DSH 0.3 MockAdapter chunk recipe; no provider
     credential needed): the model requests a `[devlead_report(question),
     glob]` batch, and a next-step marker is steered while the glob dispatch is
     in flight. Returns the durable-log facts proving the concluding batch
@@ -95,7 +95,7 @@
 
   `devlead-e2e-dispatch` (phase 3)
  *     Exercise creation-time dispatch settings: pick a model from the Host's
- *     own `modelCatalog()` (falling back to the deployment default route when
+ *     own `modelController.catalog()` (falling back to the deployment default route when
  *     the catalog is unavailable), create a model-selected child, an Agent
  *     Teams child, an explicit-off child, and an omitted-settings child
  *     through `ctx.devLead`, then read the child Agent and durable log back.
@@ -145,13 +145,10 @@
  *     teams: {
  *       available: boolean,
  *       child: { result, enabled, teamEvents } | null,
- *       off: { result, enabled },
- *       unavailable: { code, message, sessionsBefore, sessionsAfter } | null
+ *       off: { result, enabled }
  *     },
  *     omitted: { modelPresent, agentTeamsPresent },
  *     modelUnavailable: { code, message, sessionsBefore, sessionsAfter },
- *     teamsUnavailableChecked: false,
- *     teamsUnavailableReason: string,
  *     listModels: { view: DevLeadModelCatalog | null, error: { code, message } | null },
  *     presets: { view: DevLeadAgentPresetCatalog | null, error: { code, message } | null }
  *   }
@@ -249,7 +246,8 @@
 import { randomUUID } from 'node:crypto'
 import { chmodSync, existsSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { CommandDefinitionId } from '@deepseek-ai/dsh-commands/brand'
+import { CommandDefinitionId } from '@deepseek-ai/dsh-commands'
+import { ToolStep } from '@deepseek-ai/dsh-tools/pipeline'
 
 /** Plugin name reported to the Cordis loader. */
 export const name = 'devlead-e2e-probe'
@@ -439,12 +437,12 @@ async function executeInspect(ctx, invocation) {
   const agent = invocation.agent
   const modelSelection = modelSelectionOf(agent)
   const signal = new AbortController().signal
-  let toolSet
+  let toolStep
   let toolNames = []
   let toolError = null
   try {
-    toolSet = await ctx.tools.resolve({ agent, modelSelection, signal })
-    toolNames = [...toolSet.view(agent).keys()].sort()
+    toolStep = ToolStep.capture(ctx.tools, agent)
+    toolNames = [...new Set(toolStep.declarations.map(definition => definition.name))].sort()
   } catch (error) {
     toolError = messageOf(error)
   }
@@ -454,21 +452,19 @@ async function executeInspect(ctx, invocation) {
   let policyError = null
   try {
     // Mirror the real step assembly (`agent-loop` passes agent + scope + the
-    // admitted tool set), so the section text is exactly what a model step sees.
+    // captured step), so the section text is exactly what a model step sees.
     const assembly = await ctx.systemPrompt.assemble({
       agent,
       scope: agent,
       modelSelection,
       signal,
-      ...(toolSet === undefined ? {} : { toolSet }),
+      ...(toolStep === undefined ? {} : { toolStep }),
     })
     policy = (assembly.sections ?? []).find(section => section.name === 'devlead:policy')?.text ?? null
     reportPolicy = (assembly.sections ?? []).find(section => section.name === 'devlead:report-policy')?.text ?? null
     boardContext = (assembly.contexts ?? []).find(context => context.name === 'devlead:board-summary')?.text ?? null
   } catch (error) {
     policyError = messageOf(error)
-  } finally {
-    toolSet?.dispose()
   }
   return {
     kind: 'success',
@@ -954,22 +950,18 @@ async function drainLead(ctx, lead, timeoutMs = 15_000) {
  */
 async function executeLeadReadTool(ctx, lead, name, args) {
   const signal = AbortSignal.timeout(15_000)
-  const toolSet = await ctx.tools.resolve({ agent: lead, modelSelection: modelSelectionOf(lead), signal })
-  try {
-    const batch = await ctx.tools.execute({
-      calls: [{ type: 'tool-call', id: `e2e-read-${name}`, name, arguments: JSON.stringify(args) }],
-      agent: lead,
-      toolSet,
-      signal,
-    })
-    const entry = batch.results[0]
-    return {
-      isError: entry.result.isError,
-      value: entry.result.isError ? null : entry.result.value,
-      content: entry.result.content,
-    }
-  } finally {
-    toolSet.dispose()
+  const toolStep = ToolStep.capture(ctx.tools, lead)
+  const batch = await ctx.tools.execute({
+    calls: [{ type: 'tool-call', id: `e2e-read-${name}`, name, arguments: JSON.stringify(args) }],
+    agent: lead,
+    toolStep,
+    signal,
+  })
+  const entry = batch.results[0]
+  return {
+    isError: entry.result.isError,
+    value: entry.result.isError ? null : entry.result.value,
+    content: entry.result.content,
   }
 }
 
@@ -1036,7 +1028,7 @@ async function holdLeadRunning(ctx, lead, { duringGlob, script }) {
 }
 
 /**
- * Scripted `llm/stream` chunks for one text response (the rc.5 MockAdapter
+ * Scripted `llm/stream` chunks for one text response (the DSH 0.3 MockAdapter
  * recipe): the real agent loop consumes them exactly like an adapter stream,
  * producing real step/request/assistant events without a provider credential.
  * @param text - assistant text to stream.
@@ -1138,7 +1130,7 @@ async function runScriptedChildTurn(ctx, lead, { title, prompt, script, steerOnG
   disposables.push(ctx.on('tools/execute', async (exec, next) => {
     const result = await next()
     // Land the steering while the concluding batch is still in flight, the
-    // same shape as the rc.5 loop test "continues for steering that arrived
+    // same shape as the loop test "continues for steering that arrived
     // during a concluding tool step".
     if (steerPending && exec.agent === child && exec.name === 'glob') {
       steerPending = false
@@ -1389,105 +1381,100 @@ async function executeQuestionReport(ctx, invocation) {
     }
     child.inbox.append('next-step', marker)
 
-    // devlead_report carries a `when` condition, so it is only executable
-    // through a step-time resolved tool set (the raw execute path admits
-    // unconditional registrations alone). Resolve exactly like a model step.
+    // Capture the child's visible tools exactly like a model step so the
+    // watched child's per-Agent devlead_report registration is admitted.
     const signal = AbortSignal.timeout(30_000)
-    const toolSet = await ctx.tools.resolve({ agent: child, modelSelection: modelSelectionOf(child), signal })
-    try {
-      const before = ctx.devLead.reports(lead).length
-      const durableBatch = await ctx.tools.execute({
-        calls: [
-          {
-            type: 'tool-call',
-            id: 'e2e-question-report',
-            name: 'devlead_report',
-            arguments: JSON.stringify({
-              message: 'e2e question: which release train should I target?',
-              kind: 'question',
-              summary: 'e2e release train',
-            }),
-          },
-          {
-            type: 'tool-call',
-            id: 'e2e-question-sibling',
-            name: 'glob',
-            arguments: JSON.stringify({ pattern: '*' }),
-          },
-        ],
-        agent: child,
-        toolSet,
-        signal,
-      })
-      const markerPending = child.inbox.nextStep.some(message => String(message.id) === marker.id)
-      const durableReports = ctx.devLead.reports(lead).slice(before).filter(report => report.kind === 'question')
-      const durableWake = await awaitQuestionWake(ctx, lead, durableReports.map(report => report.id))
-
-      // Memory-only injection: write-protect the real outbox table directory so
-      // the per-record put fails with EACCES and the service falls back to the
-      // explicit non-durable path. The original mode is restored in finally.
-      const home = process.env.DSH_HOME
-      const outboxDir = typeof home === 'string' && home.length > 0
-        ? join(home, 'storages', 'devlead_report_outbox', 'pending')
-        : null
-      let memoryOnly
-      if (outboxDir === null || !existsSync(outboxDir)) {
-        memoryOnly = { available: false, reason: `outbox directory not found: ${outboxDir ?? '(no DSH_HOME)'}` }
-      } else {
-        const originalMode = statSync(outboxDir).mode & 0o777
-        chmodSync(outboxDir, 0o555)
-        try {
-          const batch = await ctx.tools.execute({
-            calls: [{
-              type: 'tool-call',
-              id: 'e2e-question-memory-only',
-              name: 'devlead_report',
-              arguments: JSON.stringify({
-                message: 'e2e question: memory-only path check?',
-                kind: 'question',
-                summary: 'e2e memory-only question',
-              }),
-            }],
-            agent: child,
-            toolSet,
-            signal,
-          })
-          memoryOnly = { available: true, batch: batchFacts(batch) }
-        } finally {
-          chmodSync(outboxDir, originalMode)
-        }
-      }
-
-      // Recovery: the outbox must be durable again after the mode restore.
-      const recoveryBatch = await ctx.tools.execute({
-        calls: [{
+    const toolStep = ToolStep.capture(ctx.tools, child)
+    const before = ctx.devLead.reports(lead).length
+    const durableBatch = await ctx.tools.execute({
+      calls: [
+        {
           type: 'tool-call',
-          id: 'e2e-question-recovery',
+          id: 'e2e-question-report',
           name: 'devlead_report',
           arguments: JSON.stringify({
-            message: 'e2e question: recovery after the write-protected window?',
+            message: 'e2e question: which release train should I target?',
             kind: 'question',
-            summary: 'e2e recovery question',
+            summary: 'e2e release train',
           }),
-        }],
-        agent: child,
-        toolSet,
-        signal,
-      })
+        },
+        {
+          type: 'tool-call',
+          id: 'e2e-question-sibling',
+          name: 'glob',
+          arguments: JSON.stringify({ pattern: '*' }),
+        },
+      ],
+      agent: child,
+      toolStep,
+      signal,
+    })
+    const markerPending = child.inbox.nextStep.some(message => String(message.id) === marker.id)
+    const durableReports = ctx.devLead.reports(lead).slice(before).filter(report => report.kind === 'question')
+    const durableWake = await awaitQuestionWake(ctx, lead, durableReports.map(report => report.id))
 
-      return {
-        kind: 'success',
-        text: JSON.stringify({
-          supervised,
-          leadId,
-          markerPending,
-          durable: { batch: batchFacts(durableBatch), reports: durableReports, wake: durableWake },
-          memoryOnly,
-          recovery: batchFacts(recoveryBatch),
-        }),
+    // Memory-only injection: write-protect the real outbox table directory so
+    // the per-record put fails with EACCES and the service falls back to the
+    // explicit non-durable path. The original mode is restored in finally.
+    const home = process.env.DSH_HOME
+    const outboxDir = typeof home === 'string' && home.length > 0
+      ? join(home, 'storages', 'devlead_report_outbox', 'pending')
+      : null
+    let memoryOnly
+    if (outboxDir === null || !existsSync(outboxDir)) {
+      memoryOnly = { available: false, reason: `outbox directory not found: ${outboxDir ?? '(no DSH_HOME)'}` }
+    } else {
+      const originalMode = statSync(outboxDir).mode & 0o777
+      chmodSync(outboxDir, 0o555)
+      try {
+        const batch = await ctx.tools.execute({
+          calls: [{
+            type: 'tool-call',
+            id: 'e2e-question-memory-only',
+            name: 'devlead_report',
+            arguments: JSON.stringify({
+              message: 'e2e question: memory-only path check?',
+              kind: 'question',
+              summary: 'e2e memory-only question',
+            }),
+          }],
+          agent: child,
+          toolStep,
+          signal,
+        })
+        memoryOnly = { available: true, batch: batchFacts(batch) }
+      } finally {
+        chmodSync(outboxDir, originalMode)
       }
-    } finally {
-      toolSet.dispose()
+    }
+
+    // Recovery: the outbox must be durable again after the mode restore.
+    const recoveryBatch = await ctx.tools.execute({
+      calls: [{
+        type: 'tool-call',
+        id: 'e2e-question-recovery',
+        name: 'devlead_report',
+        arguments: JSON.stringify({
+          message: 'e2e question: recovery after the write-protected window?',
+          kind: 'question',
+          summary: 'e2e recovery question',
+        }),
+      }],
+      agent: child,
+      toolStep,
+      signal,
+    })
+
+    return {
+      kind: 'success',
+      text: JSON.stringify({
+        supervised,
+        leadId,
+        markerPending,
+        durable: { batch: batchFacts(durableBatch), reports: durableReports, wake: durableWake },
+        memoryOnly,
+        recovery: batchFacts(recoveryBatch),
+      }),
     }
   } catch (error) {
     return { kind: 'error', text: `devlead-e2e-question-report: ${messageOf(error)}` }
@@ -1854,7 +1841,7 @@ async function executeInbox(ctx, invocation) {
 /**
  * Drive creation-time model selection and Agent Teams through the real Host.
  *
- * The model route comes from the Host's own `modelCatalog()`; when the catalog
+ * The model route comes from the Host's own `modelController.catalog()`; when the catalog
  * is unavailable (for example a Host with no configured provider) the probe
  * reports that fact instead of faking a selection, and the harness skips the
  * corresponding positive checks. The profile default is read before and after
@@ -1895,11 +1882,11 @@ async function executeDispatch(ctx, invocation) {
   let selection = null
   let modelReason = null
   let modelSource = null
-  const controller = ctx.get('sessionController')
+  const modelController = ctx.get('modelController')
   const llm = ctx.get('llm')
   let catalogDiagnostics = null
   try {
-    const catalog = await controller.modelCatalog()
+    const catalog = await modelController.catalog()
     catalogDiagnostics = {
       routableProviders: catalog?.routableProviders ?? null,
       failures: catalog?.failures ?? null,
@@ -1914,7 +1901,7 @@ async function executeDispatch(ctx, invocation) {
     }
     else modelReason = 'the Host model catalog reports no available provider/model'
   } catch (error) {
-    modelReason = `modelCatalog failed: ${messageOf(error)}`
+    modelReason = `modelController.catalog failed: ${messageOf(error)}`
   }
   // A Host with no configured provider catalog still has a deployment default
   // route; using it lets the E2E verify the positive path without credentials.
@@ -1971,21 +1958,6 @@ async function executeDispatch(ctx, invocation) {
     result: off.agentTeams ?? null,
     enabled: teams === undefined || offChild === undefined ? null : teams.isEnabled(offChild),
   }
-  // A Team-less Host (for example DSH 0.2.2-rc.1) must reject the explicit
-  // request before creating anything; record the real outcome for the harness.
-  let teamUnavailable = null
-  if (teams === undefined) {
-    const sessionsBefore = ctx.sessions.list().length
-    const attempt = await settle(() => ctx.devLead.createSession(agent, { watch: false, agentTeams: true }))
-    const sessionsAfter = ctx.sessions.list().length
-    teamUnavailable = {
-      code: attempt.code ?? null,
-      message: attempt.message ?? '',
-      sessionsBefore,
-      sessionsAfter,
-    }
-  }
-
   const omitted = await ctx.devLead.createSession(agent, { watch: false })
 
   // Unavailable model id: the pre-create validation must reject without a Session.
@@ -2024,7 +1996,6 @@ async function executeDispatch(ctx, invocation) {
         available: teams !== undefined,
         child: teamChild,
         off: offTeams,
-        unavailable: teamUnavailable,
       },
       omitted: {
         modelPresent: omitted.model !== undefined,
@@ -2036,10 +2007,6 @@ async function executeDispatch(ctx, invocation) {
         sessionsBefore,
         sessionsAfter,
       },
-      teamsUnavailableChecked: false,
-      teamsUnavailableReason: teams !== undefined
-        ? 'the default composition composes agentTeams, so the missing-service path is covered by unit tests'
-        : 'the Host composes no agentTeams service; the positive Team path was skipped',
     }),
   }
 }

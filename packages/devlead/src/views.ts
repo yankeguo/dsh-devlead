@@ -511,8 +511,8 @@ function workspaceCandidateLabel(workspace: Workspace): string {
  *
  * The order is deliberate. Ids and registered paths are uniqueness keys of the
  * registry, so they win whenever they match; titles are display metadata that
- * several Workspaces may share (DSH 0.2.2-rc.1 through rc.5 explicitly allow
- * different canonical paths to share a display title), so they are resolved
+ * several Workspaces may share (DSH explicitly allows different canonical
+ * paths to share a display title), so they are resolved
  * last. Title matching trims both sides and stays case-sensitive, matching the
  * case-sensitive id/path vocabulary instead of folding near-matches.
  * @param ctx - host context.

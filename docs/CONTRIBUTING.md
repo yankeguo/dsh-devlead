@@ -6,7 +6,7 @@
 
 - [DESIGN.md](DESIGN.md)：架构、持久记录、Service API、通知与消息通道（§2 包结构、§9 测试策略、§10 部署与验证）
 - [PUBLISHING.md](PUBLISHING.md)：完整发布流程与故障恢复
-- [COMPATIBILITY.md](COMPATIBILITY.md)：DSH 兼容矩阵、升级门禁、逐 rc 可执行 recipe
+- [COMPATIBILITY.md](COMPATIBILITY.md)：DSH 0.3 兼容目标、迁移契约与升级门禁
 - [UI-VERIFICATION.md](UI-VERIFICATION.md)：浏览器视觉行为的隔离 profile 人工验收
 - [OPTIONAL-DEPENDENCIES.md](OPTIONAL-DEPENDENCIES.md)：可选依赖审计
 - [e2e-evidence/](e2e-evidence/)：E2E 原始日志与证据；[releases/](releases/)：逐版本 release notes

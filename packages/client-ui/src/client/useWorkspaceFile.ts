@@ -353,9 +353,11 @@ export function useWorkspaceFile<T>({
   }, [autoRefresh, config, pollMs, pollMaxMs, refreshRead, state.status])
 
   const refresh = useCallback((): void => {
-    refreshRead(true)
+    // Bumping the generation re-runs the watch effect: its cleanup aborts the
+    // current read and its body starts exactly one fresh read beside the new
+    // watch, so manual refresh never races its own effect cleanup.
     if (config !== undefined) setWatchGeneration(current => current + 1)
-  }, [config, refreshRead])
+  }, [config])
 
   // A config path changes during render, before the old watch effect cleans up
   // and the first replacement read settles. Never expose the previous path's

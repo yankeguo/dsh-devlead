@@ -20,7 +20,7 @@ import {
   type DevLeadBoardNoteWrite,
 } from '../src/notes.ts'
 import type { DevLeadNotesIndex } from '@yankeguo/dsh-devlead-protocol'
-import { bootService, FakeAgent } from './harness.ts'
+import { bootService, createTestSession, FakeAgent } from './harness.ts'
 
 const roots: string[] = []
 const boards: DevLeadBoardStore[] = []
@@ -363,7 +363,7 @@ describe('DevLeadBoardNotesStore', () => {
       expect(harness.service.notes.path).toBe(rootA)
       expect(existsSync(join(rootA, 'index.json'))).toBe(true)
 
-      const sessionB = harness.ctx.sessions.create(SessionId('notes-lead-b'), { meta: { cwd: workspaceB } })
+      const sessionB = createTestSession(harness.ctx, SessionId('notes-lead-b'), { meta: { cwd: workspaceB } })
       const agentB = new FakeAgent(sessionB)
       harness.agents.add(agentB)
       await harness.service.setEnabled(harness.lead.agent, false)

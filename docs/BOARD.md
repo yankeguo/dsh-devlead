@@ -538,7 +538,7 @@ client 按部署级宽路径语义处理。**跨 rc.3 的 Host/client 混装不�
   已打开 reader 不会短暂借用旧 workspace metadata。`useDevLeadNote` 的 memo key 只含 `id/path`（加 notes
   root/platform），不含可能过期的 index bytes：index title/summary/updatedAt/bytes 刷新不会重建正文 watch，
   正文代际完全由 live stat/readBytes 决定。成功结果同时暴露与 stat 配对的 `observedAt/observedBytes`。
-  DSH 0.2.2 的 `WorkspaceFileStat.version` 是 opaque freshness token、没有 mtime，client 不解析它；
+  DSH 0.3 的 `WorkspaceFileStat.version` 是 opaque freshness token、没有 mtime，client 不解析它；
   `observedAt` 是 client 成功 stat 的观察时间而非文件系统 mtime。只有当前 ready 且路径匹配的 reader 标题栏
   优先显示该 live 时间，list 排序/时间和 chip 最新标题仍使用 index metadata，缺文件/错误时回退 index 时间。
   空/加载/读取/解析/超限/watch ended 分开呈现，坏 index 只显示 notes unavailable notice，坏 note 只降级

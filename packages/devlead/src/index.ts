@@ -3503,16 +3503,16 @@ export class DevLeadService extends Service {
   async listModels(agent: Agent, signal?: AbortSignal): Promise<DevLeadModelCatalog> {
     this.assertReady(agent)
     signal?.throwIfAborted()
-    const controller = modelCatalogCapabilityOf(this.ctx)
-    if (controller === undefined) {
+    const modelController = modelCatalogCapabilityOf(this.ctx)
+    if (modelController === undefined) {
       throw new DevLeadError(
-        'this Host cannot list models: no API Session controller with a model catalog is composed',
+        'this Host cannot list models: no Host model controller is composed',
         'DEVLEAD_SESSION_UNAVAILABLE',
       )
     }
     let catalog: unknown
     try {
-      catalog = await controller.modelCatalog()
+      catalog = await modelController.catalog()
     } catch (error: unknown) {
       signal?.throwIfAborted()
       throw new DevLeadError(
@@ -3748,8 +3748,7 @@ export class DevLeadService extends Service {
     if (requestedTeams === true && teams === undefined) {
       throw new DevLeadError(
         'this Host composes no Agent Teams service, so agent_teams cannot be enabled. '
-        + 'Agent Teams is available from DSH 0.2.2-rc.2 (and is included in the default '
-        + 'composition there); omit agent_teams or continue without Team mode',
+        + 'Omit agent_teams or continue without Team mode',
         'DEVLEAD_TEAM_UNAVAILABLE',
       )
     }
@@ -5129,7 +5128,6 @@ export class DevLeadService extends Service {
       this.ctx.logger.warn(`devlead: ${detail}`)
       return [...active.values()]
     }
-    const cache = projectionCacheOf(this.ctx)
     let unknownReads = 0
     let capped = false
     let warnedRead = false
@@ -5145,9 +5143,7 @@ export class DevLeadService extends Service {
         seen.add(sessionId)
         continue
       }
-      const prefilter = cache === undefined
-        ? 'unknown'
-        : devLeadActivePrefilterOf(cache, record.header)
+      const prefilter = devLeadActivePrefilterOf(this.ctx, record.header)
       if (prefilter === 'inactive') {
         seen.add(sessionId)
         continue
@@ -5694,7 +5690,7 @@ export class DevLeadService extends Service {
           state.index += 1
           continue
         }
-        const prefilter = cache === undefined ? 'unknown' : devLeadActivePrefilterOf(cache, record.header)
+        const prefilter = devLeadActivePrefilterOf(this.ctx, record.header)
         // A negative cache row is not authorization proof: stale-by-seq rows
         // are exact-folded under the resumable budget, never trusted blindly.
         let events: readonly SessionEvent[]
@@ -6053,8 +6049,7 @@ export class DevLeadService extends Service {
       if (teamsRequested === true && teams === undefined) {
         throw new DevLeadError(
           `Session "${sessionId}" was created but this Host composes no Agent Teams service, `
-          + 'so agent_teams could not be enabled; the Session remains. Agent Teams is available '
-          + 'from DSH 0.2.2-rc.2 (included in the default composition there)',
+          + 'so agent_teams could not be enabled; the Session remains',
           'DEVLEAD_TEAM_UNAVAILABLE',
         )
       }

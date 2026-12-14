@@ -91,15 +91,15 @@ export interface AgentTeamsCapability {
 }
 
 /**
- * Structural view of the Session controller slice that exposes the model
- * catalog. The catalog is read-only; no model or profile state is changed.
+ * Structural view of the Host settings controller slice that exposes the
+ * model catalog. The catalog is read-only; no model or profile state is changed.
  */
 export interface ModelCatalogCapability {
   /**
    * Describe every currently routable model for Host-generation selectors.
    * @returns the Host's model catalog value.
    */
-  modelCatalog(): Promise<unknown>
+  catalog(): Promise<unknown>
 }
 
 /**
@@ -144,7 +144,7 @@ function modelViewOf(value: unknown): DevLeadModelView | undefined {
  * The Host catalog is a live projection and may change shape; every optional
  * or malformed field is dropped instead of failing the read. Display-only
  * fields are intentionally not copied to keep the model-facing payload small.
- * @param value - value returned by `sessionController.modelCatalog()`.
+ * @param value - value returned by `modelController.catalog()`.
  * @returns the normalized catalog view.
  */
 export function devLeadModelCatalogOf(value: unknown): DevLeadModelCatalog {
@@ -189,15 +189,15 @@ export function devLeadModelCatalogOf(value: unknown): DevLeadModelCatalog {
 }
 
 /**
- * Detect the Session controller's model-catalog capability.
- * @param ctx - context whose optional controller service is consulted.
+ * Detect the Host model-controller capability.
+ * @param ctx - context whose optional model-controller service is consulted.
  * @returns the structurally narrowed capability, or undefined when absent.
  */
 export function modelCatalogCapabilityOf(ctx: Context): ModelCatalogCapability | undefined {
-  const candidate: unknown = ctx.get('sessionController')
+  const candidate: unknown = ctx.get('modelController')
   if (typeof candidate !== 'object' || candidate === null) return undefined
-  const modelCatalog = (candidate as { modelCatalog?: unknown }).modelCatalog
-  if (typeof modelCatalog !== 'function') return undefined
+  const catalog = (candidate as { catalog?: unknown }).catalog
+  if (typeof catalog !== 'function') return undefined
   return candidate as ModelCatalogCapability
 }
 

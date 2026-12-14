@@ -21,6 +21,7 @@ import {
   FakeWorkspaceRegistry,
   FakeWorktreesCapability,
   bootService,
+  createTestSession,
   disposeHarnesses,
   messageText,
 } from './harness.ts'
@@ -76,7 +77,7 @@ function scriptCreateLiveSession(
   id: string = CREATED_ID,
 ): void {
   controller.createHandler = () => {
-    const session = harness.ctx.sessions.create(SessionId(id))
+    const session = createTestSession(harness.ctx, SessionId(id))
     harness.agents.add(new FakeAgent(session))
     return { sessionId: session.id }
   }
@@ -192,7 +193,7 @@ describe('session creation with optional worktree isolation', () => {
     const worktrees = new FakeWorktreesCapability()
     const { harness, controller } = await bootCreation({ worktrees })
     controller.createHandler = () => {
-      const session = harness.ctx.sessions.create(SessionId(CREATED_ID))
+      const session = createTestSession(harness.ctx, SessionId(CREATED_ID))
       return { sessionId: session.id }
     }
 

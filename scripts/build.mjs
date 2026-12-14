@@ -11,7 +11,7 @@
  * factory format (`window.__ModuleLoader__.load({ id, factory })`), exactly
  * like the DSH shell's own client bundles: externals are resolved through the
  * module-table `require` handed to the factory, and the bundle must not inline
- * a second copy of a platform-singleton module (see CLIENT_EXTERNALS).
+ * a second copy of a DSH shared module (see CLIENT_EXTERNALS).
  *
  * The `bundle` package ships no build sources: its target validates
  * `dsh.bundle.patch`, the patch files, the icon, and the `files` list instead,
@@ -79,11 +79,11 @@ const clientModuleTableGuard = {
     context.onResolve({ filter: /^@deepseek-ai\// }, (args) => {
       if (CLIENT_EXTERNALS.includes(args.path)) return undefined
       throw new Error(
-        `${args.importer}: imports "${args.path}", which is not a DSH platform-singleton module.\n`
-        + '  A browser bundle may only import @deepseek-ai/* from the module table '
+        `${args.importer}: imports "${args.path}", which is not in the DSH shared module baseline.\n`
+        + '  A browser bundle may only import @deepseek-ai/* from the shared module table '
         + `(${CLIENT_EXTERNALS.join(', ')}) or inline a pure wire layer.\n`
-        + '  Make the import type-only, or — only when DSH 0.2.2-rc.1 seeds it in '
-        + 'packages/client/web/src/platform.ts — add it to scripts/client-externals.mjs.',
+        + '  Make the import type-only, or — only when DSH 0.3 provides it through '
+        + 'the shared module table — add it to scripts/client-externals.mjs.',
       )
     })
   },

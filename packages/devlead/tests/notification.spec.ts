@@ -9,7 +9,8 @@
  */
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { SessionId, appendPluginRecord, pluginRecordOf } from '@deepseek-ai/dsh-session'
+import { SessionId } from '@deepseek-ai/dsh-session'
+import { appendPluginRecord, pluginRecordOf } from '@deepseek-ai/dsh-session-store'
 import {
   DEVLEAD_DEFAULT_NOTIFICATION_RETENTION,
   DEVLEAD_MODE_RECORD_TYPE,
@@ -43,6 +44,7 @@ import {
   appendTurnEnd,
   attachPersistedLead,
   bootHub,
+  createTestSession,
   disposeHarnesses,
   flushMicrotasks,
   messageText,
@@ -1992,7 +1994,7 @@ describe('corrupt replay warnings', () => {
     for (let index = 0; index < DEVLEAD_MAX_WARNED_FAILURES + 4; index += 1) {
       const id = `corrupt-lead-${String(index)}`
       ids.push(id)
-      const session = harness.ctx.sessions.create(SessionId(id))
+      const session = createTestSession(harness.ctx, SessionId(id))
       harness.agents.add(new FakeAgent(session))
       appendPluginRecord(session, DEVLEAD_WATCH_RECORD_TYPE, corrupt)
     }

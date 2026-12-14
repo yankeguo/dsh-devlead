@@ -3,6 +3,7 @@
 import type { Context } from '@deepseek-ai/cordis'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import type { GenericResultView, ToolResult } from '@deepseek-ai/dsh-tools'
+import type { AgentToolRegistry } from '@deepseek-ai/dsh-tools/pipeline'
 import type {
   DevLeadBoardNoteWrite,
   DevLeadBoardSetPatch,
@@ -317,9 +318,9 @@ export function presentBoardNoteResult(_args: unknown, result: ToolResult): Gene
   }
 }
 
-/** Register the board and note tools on the same lead-only condition as other lead tools. */
-export function registerDevLeadBoardTools(ctx: Context): void {
-  ctx.tools.register(defineTool({
+/** Register the board and note tools in the lead tool registry. */
+export function registerDevLeadBoardTools(ctx: Context, tools: AgentToolRegistry): void {
+  tools.register(defineTool({
     name: 'devlead_board_read',
     description: BOARD_READ_DESCRIPTION,
     parameters: TOOL_PARAMETERS.devlead_board_read,
@@ -340,9 +341,9 @@ export function registerDevLeadBoardTools(ctx: Context): void {
         })
       })
     },
-  }), { when: ({ agent }) => ctx.devLead.isEnabled(agent) })
+  }))
 
-  ctx.tools.register(defineTool({
+  tools.register(defineTool({
     name: 'devlead_board_update',
     description: BOARD_UPDATE_DESCRIPTION,
     parameters: TOOL_PARAMETERS.devlead_board_update,
@@ -363,9 +364,9 @@ export function registerDevLeadBoardTools(ctx: Context): void {
         return { ...result, project }
       })
     },
-  }), { when: ({ agent }) => ctx.devLead.isEnabled(agent) })
+  }))
 
-  ctx.tools.register(defineTool({
+  tools.register(defineTool({
     name: 'devlead_board_note_read',
     description: BOARD_NOTE_READ_DESCRIPTION,
     parameters: TOOL_PARAMETERS.devlead_board_note_read,
@@ -384,9 +385,9 @@ export function registerDevLeadBoardTools(ctx: Context): void {
         })
       })
     },
-  }), { when: ({ agent }) => ctx.devLead.isEnabled(agent) })
+  }))
 
-  ctx.tools.register(defineTool({
+  tools.register(defineTool({
     name: 'devlead_board_note_write',
     description: BOARD_NOTE_WRITE_DESCRIPTION,
     parameters: TOOL_PARAMETERS.devlead_board_note_write,
@@ -404,5 +405,5 @@ export function registerDevLeadBoardTools(ctx: Context): void {
         return ctx.devLead.writeBoardNote(agent, boardNoteWriteRequest(args), exec.signal)
       })
     },
-  }), { when: ({ agent }) => ctx.devLead.isEnabled(agent) })
+  }))
 }

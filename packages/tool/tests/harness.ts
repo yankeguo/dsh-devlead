@@ -12,12 +12,8 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import type { PromptContext, PromptSection } from '@deepseek-ai/dsh-system-prompt'
-import type {
-  ToolActivationContext,
-  ToolDefinition,
-  ToolRegistrationOptions,
-  ToolRunContext,
-} from '@deepseek-ai/dsh-tools'
+import type { ToolDefinition, ToolRunContext } from '@deepseek-ai/dsh-tools'
+import type { AgentToolRegistry } from '@deepseek-ai/dsh-tools/pipeline'
 import { DevLeadError, isHumanDirectedTurn } from '@yankeguo/dsh-devlead'
 import type {
   DevLeadBoardNoteReadResult,
@@ -156,6 +152,33 @@ export function makeAgent(id = 'agent-lead'): Agent {
   return { id, session: { header: { cwd: '/tmp' } } } as unknown as Agent
 }
 
+/** Set that reports successful membership mutations to the tool harness. */
+class ObservedSet extends Set<string> {
+  private readonly changed: () => void
+
+  constructor(changed: () => void, values?: Iterable<string>) {
+    super()
+    this.changed = changed
+    if (values !== undefined) {
+      for (const value of values) super.add(value)
+    }
+  }
+
+  override add(value: string): this {
+    const had = this.has(value)
+    super.add(value)
+    if (!had) this.changed()
+    return this
+  }
+
+  override delete(value: string): boolean {
+    const had = this.has(value)
+    const result = super.delete(value)
+    if (had) this.changed()
+    return result
+  }
+}
+
 /**
  * In-memory stand-in for `ctx.devLead`.
  *
@@ -165,7 +188,7 @@ export function makeAgent(id = 'agent-lead'): Agent {
  */
 export class FakeDevLead {
   /** Agents whose DevLead mode the fake reports enabled. */
-  readonly enabled = new Set<string>()
+  readonly enabled: Set<string>
 
   /** Every recorded service call, in order. */
   readonly calls: RecordedCall[] = []
@@ -234,7 +257,12 @@ export class FakeDevLead {
   watched: string[] = ['session-1']
 
   /** Session ids the fake Host currently treats as watched by an active lead. */
-  readonly supervised = new Set<string>(['agent-lead'])
+  readonly supervised: Set<string>
+
+  constructor(onStateChange: () => void = () => {}) {
+    this.enabled = new ObservedSet(onStateChange)
+    this.supervised = new ObservedSet(onStateChange, ['agent-lead'])
+  }
 
   /** Report digest reported through {@link reports} and {@link view}. */
   reportDigest: DevLeadReport[] = [
@@ -569,13 +597,9 @@ export class FakeDevLead {
   }
 }
 
-/** One captured `tools/pre-execute` listener. */
-type PreExecuteListener = (exec: unknown, next: () => Promise<unknown>) => unknown
-
-/** One registered tool definition with the registration options `apply` passed. */
+/** One registered tool definition. */
 export interface CapturedTool {
   readonly definition: ToolDefinition
-  readonly options: ToolRegistrationOptions
 }
 
 /** Captured registration surface of the plugin under test. */
@@ -602,8 +626,10 @@ export interface Harness {
   tool(name: string): CapturedTool
   /** Execute one tool through its registered definition. */
   call(name: string, args?: unknown, exec?: ToolRunContext): Promise<unknown>
-  /** Evaluate one registration's `when` condition; defaults to the first tool's. */
+  /** Whether the per-Agent tool registry currently exposes one tool. */
   visible(agent?: Agent, toolName?: string): Promise<boolean>
+  /** Add one live Agent and dispatch its creation event. */
+  addAgent(agent: Agent): void
   /** Resolve the policy section text for one assembling Agent. */
   sectionText(agent?: Agent): string
   /** Resolve the board workflow policy text for one assembling Agent. */
@@ -641,21 +667,41 @@ export function makeExec(agent: Agent | undefined, signal: AbortSignal = new Abo
  * @returns the harness used by every tool test.
  */
 export function boot(): Harness {
-  const devLead = new FakeDevLead()
   const registered = new Map<string, CapturedTool>()
   const sections = new Map<string, PromptSection>()
   const contexts = new Map<string, PromptContext>()
-  const listeners = new Map<string, PreExecuteListener[]>()
+  const listeners = new Map<string, ((...args: unknown[]) => unknown)[]>()
+  const projectionListeners = new Set<(...args: unknown[]) => unknown>()
   const warnings: string[] = []
   const agent = makeAgent()
   const exec = makeExec(agent)
+  const agents: Agent[] = []
+  let included: AgentToolRegistry | undefined
+  let emitProjectionChange = (): void => {}
+  const devLead = new FakeDevLead(() => { emitProjectionChange() })
 
   const ctx = {
     devLead,
+    agents: {
+      list: () => [...agents],
+    },
     tools: {
-      register: (definition: ToolDefinition, options: ToolRegistrationOptions = {}) => {
-        registered.set(definition.name, { definition, options })
-        return () => {}
+      register: () => {
+        throw new Error('DevLead tools must use the per-Agent registry')
+      },
+      include: (registry: AgentToolRegistry) => {
+        included = registry
+        registered.clear()
+        for (const definition of registry.getAll()) registered.set(definition.name, { definition })
+        return () => {
+          if (included === registry) included = undefined
+        }
+      },
+    },
+    sessionProjections: {
+      onEventChanged: (listener: (...args: unknown[]) => unknown) => {
+        projectionListeners.add(listener)
+        return () => { projectionListeners.delete(listener) }
       },
     },
     systemPrompt: {
@@ -673,7 +719,7 @@ export function boot(): Harness {
     logger: {
       warn: (message: unknown) => { warnings.push(String(message)) },
     },
-    on: (name: string, listener: PreExecuteListener) => {
+    on: (name: string, listener: (...args: unknown[]) => unknown) => {
       const current = listeners.get(name) ?? []
       current.push(listener)
       listeners.set(name, current)
@@ -683,7 +729,12 @@ export function boot(): Harness {
       }
     },
   } as unknown as Context
+  agents.push(agent)
   apply(ctx)
+  emitProjectionChange = () => {
+    const changes = [{ key: 'devLead', val: undefined }]
+    for (const listener of projectionListeners) listener(undefined, changes, 0)
+  }
   const policySection = sections.get('devlead:policy')
   if (policySection === undefined) throw new Error('apply() did not register the devlead:policy section')
   const boardPolicySection = sections.get('devlead:board-policy')
@@ -719,14 +770,15 @@ export function boot(): Harness {
       return tool(name).definition.execute(args, execOverride)
     },
     async visible(candidate = agent, toolName) {
+      await Promise.resolve()
       const target = toolName ?? [...registered.keys()][0]
-      const when = target === undefined ? undefined : registered.get(target)?.options.when
-      const activation = {
-        agent: candidate,
-        modelSelection: {},
-        signal: new AbortController().signal,
-      } as unknown as ToolActivationContext
-      return when === undefined ? true : await when(activation)
+      if (target === undefined || included === undefined) return false
+      return included.get(target, candidate) !== undefined
+    },
+    addAgent(candidate) {
+      if (agents.includes(candidate)) return
+      agents.push(candidate)
+      for (const listener of listeners.get('agent/created') ?? []) listener({ agent: candidate })
     },
     sectionText(candidate = agent) {
       return sectionTextOf(policySection, candidate)

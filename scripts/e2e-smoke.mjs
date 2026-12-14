@@ -93,7 +93,7 @@
  *             probe package is linked and its overlay applied; the worktree
  *             bundle is not required) and drives the close lifecycle through
  *             `ctx.devLead`:
- *               - a real step-time tool activation (`ctx.tools.resolve`) admits
+ *               - a real step-time tool activation (`ToolStep.capture`) admits
  *                 exactly the eighteen lead `devlead_*` tools while the mode is on
  *                 and none while it is off, both before and after a toggle;
  *               - a real watched non-lead child step admits exactly
@@ -173,9 +173,8 @@
  *                 before/after to prove it was never rewritten. When the Host
  *                 cannot expose a model catalog (no provider credentials), the
  *                 positive model checks are reported as SKIP, not faked.
- *                 Agent Teams is version-adaptive: rc.2+ (default composition)
- *                 must apply it, while an rc.1 Host must reject the explicit
- *                 request with DEVLEAD_TEAM_UNAVAILABLE and create nothing.
+ *                 The default 0.3 composition composes Agent Teams, so both
+ *                 `true` and `false` are applied and made durable.
  *             140 checks (including the derived board path, four real Host
  *             board writes — CAS plus workspace-path/title references — real
   *             markdown-note create/native-edit reconciliation, the injected
@@ -213,7 +212,7 @@
  * still run.
  *
  * Check counts are PINNED per phase (EXPECTED_CHECKS, baseline DSH
- * 0.2.2-rc.5): phase 1 = 30, phase 1b = 18, phase 2 = 24, phase 3 = 141,
+ * 0.3.0-rc.2): phase 1 = 30, phase 1b = 18, phase 2 = 24, phase 3 = 141,
  * phase 1e = 31, so every flow reports 244/244 checks (241 PASS + 3
  * credential-less SKIP) when all five phases pass (`--no-worktree` skips
  * phase 2: 220/220). A deleted or added check fails the phase through the count
@@ -274,6 +273,7 @@ import {
 import { tmpdir } from 'node:os'
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import semver from 'semver'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 /** Scratch directory and throwaway profile name. */
@@ -351,12 +351,12 @@ function decodeRemoteBytes(value) {
 
 /**
  * Pinned per-phase check totals of the current harness (baseline: DSH
- * 0.2.2-rc.5). `Checks.summarize` fails when a phase reports a different
+ * 0.3.0-rc.2). `Checks.summarize` fails when a phase reports a different
  * count, so deleting or silently skipping a check cannot pass unnoticed.
  */
 const EXPECTED_CHECKS = { phase1: 30, phase1b: 18, phase2: 24, phase3: 141, phase1e: 31 }
 /** DSH version the pinned totals and scripted-turn contracts are verified against. */
-const BASELINE_DSH_VERSION = '0.2.2-rc.5'
+const BASELINE_DSH_VERSION = '0.3.0-rc.2'
 /** Probe command: queued-inbox visibility / ownership / idempotent retraction. */
 const PROBE_INBOX_COMMAND = 'devlead-e2e-inbox'
 /** Exact DevLead tool surface an enabled lead step admits. */
@@ -604,33 +604,17 @@ function resolveDshBinary() {
   return found
 }
 
-/** Read the CLI version and require the 0.2.x runtime line this suite targets. */
+/** Read the CLI version and require the 0.3.0-rc.x runtime line this suite targets. */
 function requireDshVersion(dshBinary) {
   const result = spawnSync(dshBinary, ['--version'], { encoding: 'utf8' })
   if (result.status !== 0) throw new Error(`${dshBinary} --version failed: ${(result.stderr ?? '').trim()}`)
   const version = (result.stdout ?? '').trim()
-  if (!/^0\.2\./u.test(version)) {
-    throw new Error(`this suite targets DeepSeek Harness 0.2.x; the installed runtime reports ${version}`)
+  if (!semver.satisfies(version, '^0.3.0-rc.2', { includePrerelease: true })) {
+    throw new Error(`this suite targets DeepSeek Harness ^0.3.0-rc.2; the installed runtime reports ${version}`)
   }
   return version
 }
 
-/**
- * Whether one DSH version's default composition provides Agent Teams.
- *
- * The `@deepseek-ai/dsh-agent-team` package first shipped in 0.2.2-rc.2 and
- * `dsh-base` includes its two profile rows from rc.2; rc.1 has no Team service
- * at all. Unknown versions are assumed to support it (the probe's live report
- * remains the source of truth for a custom composition).
- * @param version - `dsh --version` output.
- * @returns whether Agent Teams is expected to be composed by default.
- */
-function agentTeamsSupportedByVersion(version) {
-  const match = /^0\.2\.2(?:-rc\.(\d+))?/u.exec(version.trim())
-  if (match === null) return true
-  const rc = match[1]
-  return rc === undefined || Number(rc) >= 2
-}
 
 /** Build every plugin package so the overlay points at the current sources. */
 function buildPackages(options) {
@@ -2609,11 +2593,10 @@ async function runCloseChecks(client, paths, dshVersion) {
     JSON.stringify(dispatch.report?.defaultModelBefore) === JSON.stringify(dispatch.report?.defaultModelAfter),
     JSON.stringify({ before: dispatch.report?.defaultModelBefore, after: dispatch.report?.defaultModelAfter }),
   )
-  const teamsExpected = agentTeamsSupportedByVersion(dshVersion)
   if (dispatchTeams.available === true) {
     checks.expect(
       'phase 3 agent_teams true enables Team mode on the child',
-      teamsExpected && dispatchTeams.child?.result === true && dispatchTeams.child?.enabled === true,
+      dispatchTeams.child?.result === true && dispatchTeams.child?.enabled === true,
       `DSH ${dshVersion}; ${JSON.stringify({ result: dispatchTeams.child?.result, enabled: dispatchTeams.child?.enabled })}`,
     )
     checks.expect(
@@ -2626,27 +2609,6 @@ async function runCloseChecks(client, paths, dshVersion) {
       'phase 3 agent_teams false explicitly disables Team mode',
       dispatchTeams.off?.result === false && dispatchTeams.off?.enabled === false,
       JSON.stringify(dispatchTeams.off),
-    )
-  } else {
-    const unavailable = dispatchTeams.unavailable ?? {}
-    checks.expect(
-      'phase 3 agent_teams true is rejected on a Team-less Host (expected before DSH 0.2.2-rc.2)',
-      unavailable.code === 'DEVLEAD_TEAM_UNAVAILABLE' && teamsExpected === false,
-      `DSH ${dshVersion}; ${String(unavailable.code)}: ${String(unavailable.message).slice(0, 200)}`,
-    )
-    checks.expect(
-      'phase 3 the Team-unavailable error names the DSH 0.2.2-rc.2 requirement',
-      String(unavailable.message).includes('0.2.2-rc.2')
-        && String(unavailable.message).includes('default composition'),
-      String(unavailable.message).slice(0, 260),
-    )
-    checks.expect(
-      'phase 3 a rejected agent_teams request creates no Session and explicit false still works',
-      unavailable.sessionsAfter === unavailable.sessionsBefore && dispatchTeams.off?.result === false,
-      JSON.stringify({
-        sessions: `${String(unavailable.sessionsBefore)} -> ${String(unavailable.sessionsAfter)}`,
-        off: dispatchTeams.off,
-      }),
     )
   }
   checks.expect(

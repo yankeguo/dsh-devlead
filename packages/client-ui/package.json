@@ -29,6 +29,7 @@
         "@deepseek-ai/dsh-client-ui-primitives",
         "@deepseek-ai/dsh-client-ui-renderer",
         "@deepseek-ai/dsh-client-ui-session",
+        "@deepseek-ai/dsh-client-ui-session-status",
         "@deepseek-ai/dsh-client-ui-sidebar-right",
         "@deepseek-ai/dsh-client-ui-workspace"
       ],
@@ -36,17 +37,18 @@
     }
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "~4.1.0",
-    "@deepseek-ai/dsh-api-workspace-controller": ">=0.2.2-rc.1 <0.3.0",
-    "@deepseek-ai/dsh-api-workspace-files": ">=0.2.2-rc.1 <0.3.0",
-    "@deepseek-ai/dsh-client-ui-sidebar-right": ">=0.2.2-rc.1 <0.3.0",
-    "@deepseek-ai/dsh-host-webserver": ">=0.2.2-rc.1 <0.3.0"
+    "@deepseek-ai/cordis": "~4.2.0",
+    "@deepseek-ai/dsh-api-workspace-controller": "^0.3.0-rc.2",
+    "@deepseek-ai/dsh-api-workspace-files": "^0.3.0-rc.2",
+    "@deepseek-ai/dsh-client-ui-sidebar-right": "^0.3.0-rc.2",
+    "@deepseek-ai/dsh-client-ui-session-status": "^0.3.0-rc.2",
+    "@deepseek-ai/dsh-host-webserver": "^0.3.0-rc.2"
   },
   "dependencies": {
     "@yankeguo/dsh-devlead-protocol": "workspace:*"
   },
   "engines": {
-    "dsh": ">=0.2.2-rc.1 <0.3.0"
+    "dsh": "^0.3.0-rc.2"
   },
   "publishConfig": {
     "access": "public"

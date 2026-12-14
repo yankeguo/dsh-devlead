@@ -29,7 +29,7 @@ import type {
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 
-vi.mock('@deepseek-ai/dsh-client-ui-primitives', () => {
+vi.mock('@deepseek-ai/dsh-client-ui-primitives/client', () => {
   const Button = ({ children, ...rest }: { readonly children?: ReactNode } & Record<string, unknown>) => (
     <button {...rest}>{children}</button>
   )

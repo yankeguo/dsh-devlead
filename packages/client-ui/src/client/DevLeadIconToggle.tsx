@@ -26,9 +26,9 @@
  */
 
 import { useState } from 'react'
-import { Button, IconUsersOutlineRegular, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, IconUsersOutlineRegular, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { SessionSnapshot } from '@deepseek-ai/dsh-api-session-controller/client'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { DEVLEAD_COMMAND_NAME, DEVLEAD_PROJECTION_KEY } from '@yankeguo/dsh-devlead-protocol/client'
 import { failureMessage, type DevLeadCommandAdmission } from './results.ts'
 import { useDevLeadAdmission } from './useDevLeadAdmission.ts'

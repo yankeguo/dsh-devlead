@@ -7,7 +7,7 @@
 **Session**（会话），创建并续写其他会话、读取它们的状态、在状态变化时被唤醒——于是一个
 agent 就能在人可见、可参与的标准界面里统管多个仓库。
 
-稳定版 **0.4.3** · DSH **0.2.2-rc.1 – 0.2.2-rc.5** · 一条 `dsh plugin` 命令即可装好全部组件。
+稳定版 **0.4.3** · DSH **0.3.0-rc.2**（`^0.3.0-rc.2`）· 一条 `dsh plugin` 命令即可装好全部组件。
 
 ## 核心能力
 
@@ -40,14 +40,14 @@ agent 就能在人可见、可参与的标准界面里统管多个仓库。
 
 | 项 | 要求 |
 | --- | --- |
-| DSH | **0.2.2-rc.1 – 0.2.2-rc.5**（插件与 bundle 包声明 `engines.dsh: >=0.2.2-rc.1 <0.3.0`；DSH 加载器会跳过范围不匹配的 bundle） |
+| DSH | **0.3.0-rc.2**（插件与 bundle 包声明 `engines.dsh: ^0.3.0-rc.2`；DSH 加载器会跳过范围不匹配的 bundle；不再支持 0.2 线） |
 | UI 平台 | DSH 桌面端或 `dsh web`；DevLead 界面只在 **Web** 平台渲染 |
 | 实验性 bundle | 无需任何实验性 bundle。DevLead 面向默认 Web 组合（`dsh-base` + `dsh-web-app`）构建 |
-| Agent Teams（可选） | 派发时使用 `agent_teams: true` 需要 DSH 0.2.2-rc.2+，且 Host 组合了 `agent-team` |
+| Agent Teams（可选） | 派发时使用 `agent_teams: true` 需要 Host 组合了 Agent Teams 服务（默认 0.3 Web 组合已包含） |
 | Worktree 隔离（可选） | 需要 profile 中组合了 DSH 实验性 worktree 服务；默认关闭 |
-| Node.js / pnpm | 仅从源码构建时需要——见 [docs/CONTRIBUTING.md](https://github.com/yankeguo/dsh-devlead/blob/main/docs/CONTRIBUTING.md) |
+| Node.js / pnpm | 从源码构建需要 Node.js `^24.22.3 \|\| >=26.13.1` 与 pnpm 12.16.1——见 [docs/CONTRIBUTING.md](https://github.com/yankeguo/dsh-devlead/blob/main/docs/CONTRIBUTING.md) |
 
-完整兼容矩阵（逐 DSH 版本，含上游 API 注意事项与升级门禁）见
+DSH 0.3 兼容目标、迁移契约与升级门禁见
 [docs/COMPATIBILITY.md](https://github.com/yankeguo/dsh-devlead/blob/main/docs/COMPATIBILITY.md)。
 
 ## 安装
@@ -69,7 +69,7 @@ Web 页面。
 dsh plugin --profile desktop add @yankeguo/dsh-devlead-bundle@0.4.3
 ```
 
-0.4.3 是 rc.1–rc.4 契约收口与子代理活动修复的稳定版。它修复「被关注 Session 的 turn 已结束、但
+0.4.3 是其 rc.1–rc.4 候选的契约收口与子代理活动修复的稳定版。它修复「被关注 Session 的 turn 已结束、但
 subagent 后代仍在运行」被误判为工作完成的问题。详情查询提供 best-effort 的
 `subagents: { running, total, names? }`（最多 5 个运行中后代名称）；turn-end 通知可携带
 `subagentsRunning`，wake 文案明确说明该 Session 会自行唤醒。lead 不得只凭自身 `running: false` 与
@@ -436,7 +436,7 @@ worktree 服务时才存在，并且每次派发通过 `isolation` 参数使用�
 - **侧边栏标记：** active DevLead 行在右上角显示 sparkle + `LEAD` 小角标（本地化 aria-label/title），
   不使用整行高亮，也不改变 shell 的选中/hover/focus 样式；被关注的非 lead 行获得更安静的准星图标。
   两者都来自 summary projection，因此冷行和重启后也能渲染，无需逐行读取 Host。
-  DSH 0.2.2-rc.1 不对空白（尚未开始 turn）的 Session 行渲染 trailing seat，所以全新 Session
+  DSH 不对空白（尚未开始 turn）的 Session 行渲染 trailing seat，所以全新 Session
   要等第一轮结束后才显示标记；搜索结果使用独立行表面，不显示标记。
 - **项目看板（仅 lead 可见，默认启用）：** 看板 tab、guide entry 与会话头部按钮只在**当前屏幕上
   的 active lead Session** 出现；非 lead Session（以及已关闭的旧 lead）没有入口，打开看板也要求
@@ -525,7 +525,7 @@ worktree 服务时才存在，并且每次派发通过 `isolation` 参数使用�
   Workspace。worktree 隔离是尽力而为的，只对新建 Session 生效，且绝不自动合并任何内容。
 - **不跨进程 / 跨 DSH 实例编排；** 没有自定义 Remote API；UI 只读 projection 并走命令。
 - **侧边栏标记的限制：** 标记要在 Session 的 projection cache 带上 summary 键之后才出现；
-  DSH rc.1 对第一轮之前的空白 Session 行不渲染 trailing seat，搜索结果也不显示标记。
+  DSH 对第一轮之前的空白 Session 行不渲染 trailing seat，搜索结果也不显示标记。
 - **子会话是普通会话：** 它们出现在侧边栏并正常消耗模型额度——不是隐藏的 subagent。
 - **损坏的 DevLead 记录会 fail closed，但可恢复：** 一条损坏的 `plugin:devlead/*` 记录会
   冻结 replay，读写都会报 `DEVLEAD_PROJECTION_INVALID`；人类专属的 `/devlead reset` 可以

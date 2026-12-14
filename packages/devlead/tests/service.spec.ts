@@ -13,7 +13,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
-import { SessionId, appendPluginRecord, pluginRecordOf } from '@deepseek-ai/dsh-session'
+import { SessionId } from '@deepseek-ai/dsh-session'
+import { appendPluginRecord, pluginRecordOf } from '@deepseek-ai/dsh-session-store'
 import type { Session } from '@deepseek-ai/dsh-session'
 import {
   DEVLEAD_DEFAULT_MAX_WATCHED,
@@ -47,6 +48,7 @@ import {
   FakeAgent,
   FakeAgentDefaultModel,
   FakeAgentTeams,
+  FakeModelController,
   FakeModelValidator,
   FakeProjectionCache,
   FakeSessionController,
@@ -61,6 +63,7 @@ import {
   attachPersistedLead,
   bootService,
   buildForkedPersistedLogs,
+  createTestSession,
   disposeContext,
   disposeHarnesses,
   flushMicrotasks,
@@ -418,7 +421,8 @@ describe('mode selection', () => {
     const harness = await bootService({ sessionIds: ['sec-child'] })
     const child = new FakeAgent(requireSession(harness, 'sec-child'))
     harness.agents.add(child)
-    const subSession = harness.ctx.sessions.create(
+    const subSession = createTestSession(
+      harness.ctx,
       SessionId('session-subagent-lead'),
       { meta: { origin: 'subagent' } },
     )
@@ -2964,7 +2968,8 @@ describe('session reference resolution', () => {
   it('does not address a subagent-origin Session through a truncated reference', async () => {
     const harness = await bootService({ enabled: true, sessionIds: [ALPHA] })
     try {
-      harness.ctx.sessions.create(
+      createTestSession(
+        harness.ctx,
         SessionId('session-c0ffee00-1111-4222-8333-444455556666'),
         { meta: { origin: 'subagent' } },
       )
@@ -3388,7 +3393,7 @@ describe('session archival', () => {
 
     // Subagent Sessions are routed by the runtime and stay unaddressable, so an
     // archive request for one is an ordinary not-found instead of a special case.
-    harness.ctx.sessions.create(SessionId('session-subagent'), { meta: { origin: 'subagent' } })
+    createTestSession(harness.ctx, SessionId('session-subagent'), { meta: { origin: 'subagent' } })
     await expectCodeAsync(
       () => harness.service.archiveSession(harness.lead.agent, 'session-subagent'),
       'DEVLEAD_SESSION_NOT_FOUND',
@@ -3523,7 +3528,7 @@ describe('session creation', () => {
     controller.createHandler = async () => {
       await createGate
       created += 1
-      const session = booted!.ctx.sessions.create(SessionId(`concurrent-${String(created)}`))
+      const session = createTestSession(booted!.ctx, SessionId(`concurrent-${String(created)}`))
       booted!.agents.add(new FakeAgent(session))
       return { sessionId: session.id }
     }
@@ -3586,7 +3591,7 @@ describe('session creation', () => {
       workspaceRegistry: registry,
     })
     controller.createHandler = () => {
-      const session = harness.ctx.sessions.create(SessionId('created-session'))
+      const session = createTestSession(harness.ctx, SessionId('created-session'))
       harness.agents.add(new FakeAgent(session))
       return { sessionId: session.id }
     }
@@ -3616,7 +3621,7 @@ describe('session creation', () => {
       config: { defaultAgentPreset: 'reviewer' },
     })
     controller.createHandler = () => {
-      const session = harness.ctx.sessions.create(SessionId('created-2'))
+      const session = createTestSession(harness.ctx, SessionId('created-2'))
       harness.agents.add(new FakeAgent(session))
       return { sessionId: session.id }
     }
@@ -3642,7 +3647,7 @@ describe('session creation', () => {
       workspaceRegistry: registry,
     })
     controller.createHandler = () => {
-      const session = harness.ctx.sessions.create(SessionId('created-by-title'))
+      const session = createTestSession(harness.ctx, SessionId('created-by-title'))
       harness.agents.add(new FakeAgent(session))
       return { sessionId: session.id }
     }
@@ -3810,7 +3815,7 @@ describe('dispatch model and Agent Teams settings', () => {
     let sequence = 0
     controller.createHandler = () => {
       sequence += 1
-      const session = harness.ctx.sessions.create(SessionId(`created-${String(sequence)}`))
+      const session = createTestSession(harness.ctx, SessionId(`created-${String(sequence)}`))
       const agent = new FakeAgent(session)
       if (options.failChildModel === true) agent.failModelSelect = 1
       harness.agents.add(agent)
@@ -3941,14 +3946,13 @@ describe('dispatch model and Agent Teams settings', () => {
     expect(teams.calls).toEqual([])
   })
 
-  it('fails before creating when Agent Teams is requested on a Team-less (rc.1-shaped) Host', async () => {
+  it('fails before creating when Agent Teams is requested on a Host without the Agent Teams service', async () => {
     const { harness, controller } = await bootDispatch()
     const error = await expectCodeAsync(
       () => harness.service.createSession(harness.lead.agent, { workspace: 'ws-1', agentTeams: true }),
       'DEVLEAD_TEAM_UNAVAILABLE',
     )
     expect(error.message).toContain('no Agent Teams service')
-    expect(error.message).toContain('0.2.2-rc.2')
     expect(error.message).toContain('continue without Team mode')
     expect(controller.createCalls).toEqual([])
     // An explicit `false` is already satisfied when no Team service exists.
@@ -3994,8 +3998,8 @@ describe('dispatch model and Agent Teams settings', () => {
 
 describe('model catalog', () => {
   it('maps the Host catalog onto the compact protocol view', async () => {
-    const controller = new FakeSessionController()
-    controller.modelCatalogResult = {
+    const controller = new FakeModelController()
+    controller.catalogResult = {
       default: { provider: 'provider-a', model: 'model-a', reasoningEffort: 'medium' },
       routableProviders: ['provider-a'],
       groups: [
@@ -4019,7 +4023,7 @@ describe('model catalog', () => {
       ],
       failures: [{ id: 'provider-b', name: 'Provider B', message: 'catalog offline' }],
     }
-    const harness = await bootService({ enabled: true, sessionController: controller })
+    const harness = await bootService({ enabled: true, modelController: controller })
     const catalog = await harness.service.listModels(harness.lead.agent)
     expect(catalog).toEqual({
       default: { provider: 'provider-a', model: 'model-a', reasoningEffort: 'medium' },
@@ -4040,18 +4044,18 @@ describe('model catalog', () => {
       ],
       failures: [{ id: 'provider-b', name: 'Provider B', message: 'catalog offline' }],
     })
-    expect(controller.modelCatalogCalls).toBe(1)
+    expect(controller.catalogCalls).toBe(1)
   })
 
   it('maps an empty catalog without inventing entries', async () => {
-    const controller = new FakeSessionController()
-    controller.modelCatalogResult = {
+    const controller = new FakeModelController()
+    controller.catalogResult = {
       default: { provider: 'provider-a', model: 'model-a' },
       routableProviders: [],
       groups: [],
       failures: [],
     }
-    const harness = await bootService({ enabled: true, sessionController: controller })
+    const harness = await bootService({ enabled: true, modelController: controller })
     const catalog = await harness.service.listModels(harness.lead.agent)
     expect(catalog).toEqual({
       default: { provider: 'provider-a', model: 'model-a' },
@@ -4062,8 +4066,8 @@ describe('model catalog', () => {
   })
 
   it('drops malformed catalog entries instead of failing the read', async () => {
-    const controller = new FakeSessionController()
-    controller.modelCatalogResult = {
+    const controller = new FakeModelController()
+    controller.catalogResult = {
       default: { provider: 'provider-a', model: 'model-a' },
       routableProviders: ['provider-a', 7, ''],
       groups: [
@@ -4078,7 +4082,7 @@ describe('model catalog', () => {
       ],
       failures: [{ name: 'no failure id' }, { id: 'provider-b' }],
     }
-    const harness = await bootService({ enabled: true, sessionController: controller })
+    const harness = await bootService({ enabled: true, modelController: controller })
     const catalog = await harness.service.listModels(harness.lead.agent)
     expect(catalog.routableProviders).toEqual(['provider-a'])
     expect(catalog.providers).toEqual([
@@ -4101,9 +4105,9 @@ describe('model catalog', () => {
     )
     expect(missing.message).toContain('cannot list models')
 
-    const controller = new FakeSessionController()
-    controller.modelCatalogError = new Error('catalog store offline')
-    const harness = await bootService({ enabled: true, sessionController: controller })
+    const controller = new FakeModelController()
+    controller.catalogError = new Error('catalog store offline')
+    const harness = await bootService({ enabled: true, modelController: controller })
     const failed = await expectCodeAsync(
       () => harness.service.listModels(harness.lead.agent),
       'DEVLEAD_SESSION_UNAVAILABLE',
@@ -4112,13 +4116,13 @@ describe('model catalog', () => {
   })
 
   it('requires a live lead with the mode enabled and honors cancellation', async () => {
-    const controller = new FakeSessionController()
-    const disabled = await bootService({ sessionController: controller })
+    const controller = new FakeModelController()
+    const disabled = await bootService({ modelController: controller })
     await expectCodeAsync(
       () => disabled.service.listModels(disabled.lead.agent),
       'DEVLEAD_NOT_ENABLED',
     )
-    const enabled = await bootService({ enabled: true, sessionController: controller })
+    const enabled = await bootService({ enabled: true, modelController: controller })
     const stale = new FakeAgent(enabled.leadSession)
     await expectCodeAsync(
       () => enabled.service.listModels(stale.agent),
@@ -4129,7 +4133,7 @@ describe('model catalog', () => {
     await expect(
       enabled.service.listModels(enabled.lead.agent, aborter.signal),
     ).rejects.toMatchObject({ name: 'AbortError' })
-    expect(controller.modelCatalogCalls).toBe(0)
+    expect(controller.catalogCalls).toBe(0)
   })
 })
 
@@ -7661,7 +7665,7 @@ describe('cold-discard closure round 7 (queued unknown, real barrier chain)', ()
     expect(discardRows(storage).map(row => row.messageId)).toEqual(['m1'])
     // The child becomes readable with the answer still pending: the repair
     // resolves, the provisional flag clears, and admission works again.
-    const childSession = harness.ctx.sessions.create(SessionId('target'))
+    const childSession = createTestSession(harness.ctx, SessionId('target'))
     const message = answerMessage('m1', questionId, leadId)
     childSession.append('agent/inbox/spliced', { target: 'next-step', start: 0, inserted: [message] })
     const target = new FakeAgent(childSession)
@@ -7786,7 +7790,7 @@ describe('cold-discard closure round 7 (queued unknown, real barrier chain)', ()
       activation = index
       expectGate = true
       const childId = childIds[index]!
-      const childSession = harness.ctx.sessions.create(SessionId(childId))
+      const childSession = createTestSession(harness.ctx, SessionId(childId))
       const child = new FakeAgent(childSession)
       const message = answerMessage(`m${index}`, questionIds[index]!, leadId)
       child.inbox.append('next-step', message)

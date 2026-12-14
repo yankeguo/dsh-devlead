@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Service } from '@deepseek-ai/cordis'
 import type { Context } from '@deepseek-ai/cordis'
-import { appendPluginRecord, SessionId, SessionLogOffset } from '@deepseek-ai/dsh-session'
+import { SessionId, SessionLogOffset } from '@deepseek-ai/dsh-session'
+import { appendPluginRecord } from '@deepseek-ai/dsh-session-store'
 import type { SessionEvent, SessionHeader } from '@deepseek-ai/dsh-session'
 import {
   DEVLEAD_MODE_RECORD_TYPE,
@@ -20,6 +21,7 @@ import { DevLeadNotificationHub, type DevLeadPersistedLead } from '../src/notifi
 import {
   appendTurnStart,
   bootService,
+  createTestSession,
   disposeHarnesses,
   FakeAgent,
   FakeProjectionCache,
@@ -30,6 +32,7 @@ import {
   flushMicrotasks,
   nextTask,
   queuedMessage,
+  restoreTestCheckpoint,
   T0,
   type ServiceHarness,
 } from './harness.ts'
@@ -747,12 +750,15 @@ describe('repair projection publication', () => {
   it('refolds a pre-repair cache row through the real projection registry', async () => {
     const harness = await bootService({ enabled: true })
     const { repairPending: _repairPending, ...legacy } = emptyDevLeadProjectionState()
-    const restored = harness.ctx.sessionProjections.restore(
+    const log = {
+      header: harness.leadSession.header,
+      events: harness.leadSession.snapshotEvents(),
+      inheritedEventCount: SessionLogOffset(0),
+    }
+    const restored = restoreTestCheckpoint(
+      harness.ctx,
       { devLead: { ver: 5, seq: -1, val: legacy } } as never,
-      harness.leadSession.snapshotEvents(),
-      SessionLogOffset(0),
-      harness.leadSession.header,
-      SessionLogOffset(0),
+      log,
     )
     expect(restored.checkpoint.devLead).toMatchObject({
       ver: 7,
@@ -760,12 +766,10 @@ describe('repair projection publication', () => {
     })
 
     const child = emptyDevLeadChildAnswersState()
-    const childRestored = harness.ctx.sessionProjections.restore(
+    const childRestored = restoreTestCheckpoint(
+      harness.ctx,
       { devLeadChildAnswers: { ver: 1, seq: -1, val: { ...child, complete: true } } } as never,
-      harness.leadSession.snapshotEvents(),
-      SessionLogOffset(0),
-      harness.leadSession.header,
-      SessionLogOffset(0),
+      log,
     )
     expect(childRestored.checkpoint.devLeadChildAnswers).toMatchObject({
       ver: 2,
@@ -1151,7 +1155,7 @@ describe('cold supervisor trust, epoch and degraded recovery', () => {
         // An attach-only Session (no Agent) with a corrupt DevLead replay: the
         // live-attach fallback cannot prove the supervisor set.
         beforeServicePlugin: (ctx) => {
-          const broken = ctx.sessions.create(SessionId('broken-attach'))
+          const broken = createTestSession(ctx, SessionId('broken-attach'))
           appendPluginRecord(broken, DEVLEAD_MODE_RECORD_TYPE, {
             kind: 'devlead/mode', version: 2, enabled: 'yes', at: T0,
           } as never)

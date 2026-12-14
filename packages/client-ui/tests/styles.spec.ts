@@ -533,7 +533,7 @@ describe('styles', () => {
     expect(styles).not.toMatch(/color-mix\(in srgb, var\(--[a-z0-9-]+\)/u)
   })
 
-  it('pins the token set verified against the DSH 0.2.2-rc.1 through rc.5 themes', () => {
+  it('pins the DSH theme token set used by DevLead', () => {
     // Every name here was found in the DSH reference theme sources or their
     // shipped consumers; a misspelled or renamed token fails this list.
     expect(themeProperties()).toEqual(new Set([

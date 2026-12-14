@@ -1,5 +1,9 @@
 # 审计记录：DevLead 套件对 DSH 0.2.2-rc.1 的全面核验与修复
 
+> **历史记录说明（2026-12-14 注）**：本文记录的是 DSH `0.2.2` 时代的审计快照。项目当前已
+> 只支持 DSH `^0.3.0-rc.2`（验证基线 `0.3.0-rc.2`），请以
+> [COMPATIBILITY](COMPATIBILITY.md) 与当前源码为准。
+
 本文件记录一轮对整套插件的**全量审计、优化与打磨**：审计基准是官方 DeepSeek Harness
 `0.2.2-rc.1` 源码（`/Users/guoyk/Workspace/src/deepseek-harness`，与本套件安装的
 `@deepseek-ai/*` 同一版本）以及已安装包的声明；第三方插件（包括早期参考过的

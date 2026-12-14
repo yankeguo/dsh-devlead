@@ -11,7 +11,8 @@
  * workspace root), the UTF-8/size pre-checks, and the pure
  * grouping/sorting/formatting helpers.
  */
-import type { TagTone } from '@deepseek-ai/dsh-client-ui-primitives'
+import type { TagTone } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { SessionOrigin } from '@deepseek-ai/dsh-session/types'
 import {
   createDevLeadBoardSchema,
   devLeadBoardIssueViews,
@@ -330,7 +331,7 @@ export interface DevLeadBoardSessionRow extends DevLeadRowSummary {
   /** Original workspace root of the Session, the default board owner. */
   readonly cwd?: string
   /** Host navigation classification; `'subagent'` never owns a board. */
-  readonly origin?: 'subagent'
+  readonly origin?: SessionOrigin
 }
 
 /**

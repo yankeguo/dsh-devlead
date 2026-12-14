@@ -16,25 +16,22 @@
  * negative row; the lead is then recovered when its Session is opened
  * (live indexing), not by the cold scan.
  *
- * The cache package is optional (a headless Host may compose neither it nor the
- * Session query engine), and DevLead must keep zero build/runtime dependency on
- * it, so this module declares only the small structural slice DevLead reads and
- * detects it through the Cordis context, exactly like the worktree capability.
+ * DSH 0.3 serves the zero-I/O pre-filter through
+ * `ctx.sessionProjections.getProjectionsFromCache()`, backed by the Session
+ * data provider and its optional persisted cache. The eager write remains a
+ * best-effort use of the optional `sessionProjectionCache` service, so this
+ * module keeps only the small structural write slice and detects it through
+ * the Cordis context, exactly like the worktree capability.
  *
  * @module @yankeguo/dsh-devlead
  */
 
 import type { Context } from '@deepseek-ai/cordis'
-import type { Session } from '@deepseek-ai/dsh-session'
+import type { Session, SessionHeader } from '@deepseek-ai/dsh-session'
+import type { ProjectionSnapshot } from '@deepseek-ai/dsh-session-projection'
 
 /** Structural view of the optional `sessionProjectionCache` service. */
 export interface SessionProjectionCacheLike {
-  /**
-   * Read the cached projection row of one Session.
-   * @param header - persisted Session header from the query listing.
-   * @returns the cached row, or undefined when no row/key is cached.
-   */
-  cachedSnapshot(header: unknown): unknown
   /**
    * Durably checkpoint one live Session now, when the composed cache supports
    * an eager write. DevLead uses this after its own durable mode/watch/reset
@@ -43,7 +40,7 @@ export interface SessionProjectionCacheLike {
    * @param session - live Session to checkpoint.
    * @returns fulfillment after the durable checkpoint attempt.
    */
-  write?(session: Session): Promise<void>
+  write(session: Session): Promise<void>
 }
 
 /**
@@ -52,24 +49,22 @@ export interface SessionProjectionCacheLike {
  * The service is read from the Cordis context at call time (it is not an
  * injected dependency), then narrowed structurally: a Host that never composes
  * the cache reports no capability, and a foreign object registered under the
- * same name is only trusted when it exposes a callable `cachedSnapshot`.
+ * same name is only trusted when it exposes a callable `write`.
  * @param ctx - context whose optional service is consulted.
  * @returns the structurally narrowed cache, or undefined when absent or unusable.
  */
 export function projectionCacheOf(ctx: Context): SessionProjectionCacheLike | undefined {
   const candidate: unknown = ctx.get('sessionProjectionCache')
   if (typeof candidate !== 'object' || candidate === null) return undefined
-  const cachedSnapshot = (candidate as { cachedSnapshot?: unknown }).cachedSnapshot
-  if (typeof cachedSnapshot !== 'function') return undefined
+  const write = (candidate as { write?: unknown }).write
+  if (typeof write !== 'function') return undefined
   const service = candidate as {
-    cachedSnapshot: (header: unknown) => unknown
-    write?: (session: Session) => Promise<void>
+    write: (session: Session) => Promise<void>
   }
-  // Bind the real service: its methods may read `this`, and the structural view
-  // must not detach them. An eager writer is exposed only when callable.
+  // Bind the real service: its method may read `this`, and the structural view
+  // must not detach it.
   return {
-    cachedSnapshot: header => service.cachedSnapshot(header),
-    ...(typeof service.write === 'function' ? { write: (session: Session) => service.write!(session) } : {}),
+    write: session => service.write(session),
   }
 }
 
@@ -85,24 +80,22 @@ export type DevLeadActivePrefilter = 'active' | 'inactive' | 'unknown'
  * read the exact log. The same eager-checkpoint invariant documented on the
  * module keeps a negative row from hiding a just-enabled Session beyond the
  * one durable write.
- * @param cache - composed projection cache.
+ * @param ctx - context carrying the Session projection registry and its data cache.
  * @param header - persisted Session header from the query listing.
  * @returns the occupancy verdict.
  */
 export function devLeadActivePrefilterOf(
-  cache: SessionProjectionCacheLike,
-  header: unknown,
+  ctx: Context,
+  header: SessionHeader,
 ): DevLeadActivePrefilter {
-  let snapshot: unknown
+  let snapshot: ProjectionSnapshot | undefined
   try {
-    snapshot = cache.cachedSnapshot(header)
+    snapshot = ctx.sessionProjections.getProjectionsFromCache(header, ['devLead'])
   } catch {
     return 'unknown'
   }
-  if (typeof snapshot !== 'object' || snapshot === null) return 'unknown'
-  const values = (snapshot as { values?: unknown }).values
-  if (typeof values !== 'object' || values === null) return 'unknown'
-  const devLead = (values as Record<string, unknown>).devLead
+  if (snapshot === undefined) return 'unknown'
+  const devLead: unknown = snapshot.values.devLead
   if (typeof devLead !== 'object' || devLead === null) return 'unknown'
   const enabled = (devLead as { enabled?: unknown }).enabled
   if (enabled === true) return 'active'

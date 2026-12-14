@@ -246,11 +246,11 @@ absolutePath 写入 → read/list 惰性对账、真实 `devlead_board_note_read
 [`docs/e2e-evidence/batch2-release-prep.md`](e2e-evidence/batch2-release-prep.md)。
 
 **新 DSH 版本验证的发布硬门禁：**任何宣称新验证 DSH 版本的发布，在 stage 前必须逐项完成
-[COMPATIBILITY 的升级门禁与逐 rc recipe](COMPATIBILITY.md#升级门禁)：核对 `appendPluginRecord` /
+[COMPATIBILITY 的升级门禁](COMPATIBILITY.md#升级门禁)：核对 `appendPluginRecord` /
 `pluginRecordOf` / `PluginRecordMap` 的声明与 record 语义，核对生产代码仍无 deprecated
 `Session.snapshotEvents()` / `eventAt()` / `ownEvents()` 调用（Batch 1 已迁移为 projection 读取），
-在 rc.1 到目标版本的每个 rc 做目标 typings 临时编译并跑兼容
-矩阵。record schema / migration 的任何异常都按“可能不可恢复”处理，不得用静默 reset 或空日志解释
+以目标 DSH 版本（当前基线 `0.3.0-rc.2`）的 typings 做编译并跑对应兼容/真实 E2E 验证。
+record schema / migration 的任何异常都按“可能不可恢复”处理，不得用静默 reset 或空日志解释
 来放行。最终树必须重跑 patch / installed / no-worktree 三条真实 E2E，日志保留真实 `*_EXIT=` 行；
 缺任一项不得 stage。
 
@@ -552,8 +552,8 @@ bundle 依赖，把它加进 workspace 后 `pnpm install` 会同步锁文件；�
   原样）。用户安装时必须写精确版本；发布后 24 小时内尤其不能用 `@next`——pnpm 的
   `minimumReleaseAge` 会把它回退到 npm 占位版本 `0.0.0-stage`，解包失败（见下文「发布后的
   用户安装方式」）。
-- `engines.dsh` 当前为 `>=0.2.2-rc.1 <0.3.0`，**所有插件 / bundle 包都声明**；
-  DSH 升级到 0.3 时需更新该范围并回归。
+- `engines.dsh` 当前为 `^0.3.0-rc.2`，**所有插件 / bundle 包都声明**；已验证基线为安装版
+  DSH `0.3.0-rc.2`，0.2.x 不再支持。
 - 破坏性变更：遵循 semver；预发布版本使用 `-rc.N` / `-alpha.N` 后缀。
 - 最近的发版：**0.2.0**（minor，含 breaking）正式声明 `isolation` 必填字段、
   `useWorkspace(agent, request)` + `create` 默认 `false`、`wakeColdSession` 默认 `true`、
@@ -860,7 +860,7 @@ Web 的 Plugins → Add plugin 接受同样的写法（prerelease 输入 `包名
 ## 插件展示元数据（`locale/*.json`）
 
 DSH 插件管理器与插件市场显示的是每个插件的**用户友好标题与一句话描述**，而不是 npm 包名和
-技术性 `description`。DSH 0.2.2-rc.1 的 `readPluginMeta` 在**不执行插件代码**的前提下读取：
+技术性 `description`。DSH 的 `readPluginMeta` 在**不执行插件代码**的前提下读取：
 
 1. `<包名>/locale/en.json`（必须能通过 Node ESM `exports` 解析）；
 2. 同目录其它 `<语言>.json` 作为翻译（语言 ID 取文件名小写，例如 `zh.json`）；

@@ -3,7 +3,7 @@
  *
  * The Host inbox is a durable projection folded from `agent/inbox/spliced`
  * events, and its public contract exposes per-message operations
- * (`remove`/`prepend`/`append`) on every supported DSH version (rc.1–rc.5).
+ * (`remove`/`prepend`/`append`).
  * This module reads pending inputs for the detail tool and implements the
  * snapshot → stop → restore sequence behind the `keep`/`clear-own` interrupt
  * policies: the Host's stop providers always clear the inbox, so retention is

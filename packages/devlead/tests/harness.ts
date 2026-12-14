@@ -15,9 +15,25 @@ import type { Agent, AgentRegistry, AgentStatus, ModelSelection, TurnBoundaryPro
 import type { SessionController, SessionCreateRequest, SessionCreateValue } from '@deepseek-ai/dsh-api-session-controller'
 import { MessageId, createAssistantMessage, createUserMessage } from '@deepseek-ai/dsh-llm'
 import type { TextBlock, UserMessage } from '@deepseek-ai/dsh-llm'
-import SessionStore, { SessionId, SessionLogOffset, SessionSeq, appendPluginRecord, pluginRecordOf } from '@deepseek-ai/dsh-session'
-import { buildForkSeed } from '@deepseek-ai/dsh-session/fork'
-import type { Session, SessionEvent, SessionHeader, TurnEndReason } from '@deepseek-ai/dsh-session'
+import {
+  SessionId,
+  SessionLogOffset,
+  SessionSeq,
+  buildForkSeed,
+  buildSessionHeader,
+  checkSessionLog,
+} from '@deepseek-ai/dsh-session'
+import type { Session, SessionEvent, SessionHeader, SessionHeaderMeta, SessionSeqCursor, TurnEndReason } from '@deepseek-ai/dsh-session'
+import { ArraySessionData, SessionDataService, appendInheritedSeedMarker, buildForkCreation } from '@deepseek-ai/dsh-session-data'
+import type {
+  ReadonlySessionData,
+  SessionData,
+  SessionDataCreateOptions,
+  SessionDataReadOptions,
+  SessionDataWriteOptions,
+  SessionStateSnapshot,
+} from '@deepseek-ai/dsh-session-data'
+import SessionStore, { appendPluginRecord, pluginRecordOf } from '@deepseek-ai/dsh-session-store'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import type { SessionQueryEngine, SessionObservation } from '@deepseek-ai/dsh-session-query'
 import type { SessionTitleService, SessionTitleSnapshot } from '@deepseek-ai/dsh-session-title'
@@ -30,7 +46,7 @@ import {
 } from '@yankeguo/dsh-devlead-protocol'
 import type { DevLeadNotification, DevLeadProjectionState } from '@yankeguo/dsh-devlead-protocol'
 import { decodeNotificationRecord, modeRecord, watchRecord } from '../src/domain.ts'
-import { applyDevLeadProjection, emptyDevLeadProjectionState } from '../src/fold.ts'
+import { applyDevLeadProjection, devLeadProjectionDefinition, emptyDevLeadProjectionState } from '../src/fold.ts'
 import { applyDevLeadChildAnswers, emptyDevLeadChildAnswersState } from '../src/child-answer-projection.ts'
 import DevLeadService from '../src/index.ts'
 import type { WorktreeCheckout } from '../src/isolation.ts'
@@ -43,6 +59,140 @@ import { resetRecordApiForTests } from '../src/record-api.ts'
 // failure. Keep that scope within one spec instead of leaking a mocked failure
 // into the next otherwise-independent harness.
 afterEach(() => { resetRecordApiForTests() })
+
+/** In-memory `ctx.sessionData` provider backed by array Session data. */
+class TestSessionDataService extends SessionDataService {
+  private build(header: SessionHeader, options: SessionDataCreateOptions): ArraySessionData {
+    const log = checkSessionLog(header.id, header, options.seed, options.inheritedEventCount, 'snapshot')
+    if (options.parentSource !== undefined) appendInheritedSeedMarker(log)
+    return new ArraySessionData(log, this)
+  }
+
+  protected override createData(header: SessionHeader, options: SessionDataCreateOptions): Promise<SessionData> {
+    return Promise.resolve().then(() => this.build(header, options))
+  }
+
+  createLocalSync(header: SessionHeader, options: SessionDataCreateOptions = {}): ArraySessionData {
+    return this.build(header, options)
+  }
+
+  open(id: SessionId, options: SessionDataWriteOptions): Promise<SessionData>
+  open(id: SessionId, options: SessionDataReadOptions): Promise<ReadonlySessionData>
+  open(_id: SessionId, _options: SessionDataWriteOptions | SessionDataReadOptions): Promise<ReadonlySessionData> {
+    return Promise.reject(new Error('test Session data is memory-only'))
+  }
+
+  override getStatesFromCache(
+    header: SessionHeader,
+    keys?: readonly string[] | ReadonlySet<string>,
+    options?: { readonly acceptLowerFormatVersion?: boolean },
+  ): SessionStateSnapshot | undefined {
+    const cache: unknown = this.ctx.get('sessionProjectionCache')
+    if (cache instanceof FakeProjectionCache) return cache.statesFromCache(header, keys)
+    return super.getStatesFromCache(header, keys, options)
+  }
+
+  replayDecodedLog(
+    log: { readonly header: SessionHeader; readonly events: readonly SessionEvent[]; readonly inheritedEventCount: SessionLogOffset },
+    checkpoint?: Readonly<Record<string, { readonly ver: number; readonly seq: SessionSeqCursor; readonly val: unknown }>>,
+  ): ArraySessionData {
+    const data = new ArraySessionData(checkSessionLog(
+      log.header.id,
+      log.header,
+      log.events,
+      log.inheritedEventCount,
+      'snapshot',
+    ), this)
+    if (checkpoint !== undefined) this.states.restoreFromCheckpoint(data, checkpoint)
+    return data
+  }
+}
+
+/** Options accepted by {@link createTestSession}. */
+export interface TestSessionOptions {
+  readonly meta?: SessionHeaderMeta
+  readonly seed?: readonly SessionEvent[]
+  readonly inheritedEventCount?: SessionLogOffset
+}
+
+/** Resolve the harness's in-memory Session data provider. */
+function testSessionDataOf(ctx: Context): TestSessionDataService {
+  const provider = ctx.get('sessionData')
+  if (!(provider instanceof TestSessionDataService)) {
+    throw new Error('test harness requires TestSessionDataService mounted as ctx.sessionData')
+  }
+  return provider
+}
+
+/** Publish one prepared Session into the real store. */
+function publishTestSession(ctx: Context, data: SessionData): Session {
+  const session = ctx.sessions.prepare(data, { mode: 'create' })
+  const detach = ctx.sessions.enter(session)
+  ctx.effect(() => detach, 'test-session')
+  ctx.sessions.announce(session)
+  return session
+}
+
+/**
+ * Create and publish one Session through the 0.3 Session-data lifecycle.
+ * @param ctx - harness context with Session data and store mounted.
+ * @param id - Session identity.
+ * @param options - header metadata, seed, and inherited cut.
+ * @returns the live announced Session.
+ */
+export function createTestSession(ctx: Context, id: SessionId, options: TestSessionOptions = {}): Session {
+  const header = buildSessionHeader(id, options.meta)
+  const data = testSessionDataOf(ctx).createLocalSync(header, {
+    ...(options.seed === undefined ? {} : { seed: options.seed }),
+    ...(options.inheritedEventCount === undefined ? {} : { inheritedEventCount: options.inheritedEventCount }),
+  })
+  return publishTestSession(ctx, data)
+}
+
+/**
+ * Fork one test Session at an inclusive event through the 0.3 data layer.
+ * @param ctx - harness context with Session data and store mounted.
+ * @param parent - fork parent Session.
+ * @param at - inclusive fork event sequence.
+ * @param childId - fork child identity.
+ * @returns the live announced child Session.
+ */
+export function forkTestSession(ctx: Context, parent: Session, at: SessionSeq, childId: SessionId): Session {
+  const created = buildForkCreation(parent.readonlyView(), childId, { at })
+  const data = testSessionDataOf(ctx).createLocalSync(created.header, created.options)
+  return publishTestSession(ctx, data)
+}
+
+/** Encoded persisted-state rows of one Session data view. */
+export type TestCheckpointRows = Record<string, { ver: number; seq: SessionSeqCursor; val: unknown }>
+
+/** Encode the persisted state rows of one Session or Session data view. */
+export function testCheckpointRowsOf(subject: Session | ReadonlySessionData): TestCheckpointRows {
+  const data = 'readonlyView' in subject ? subject.readonlyView() : subject
+  const snapshot = data.getStates()
+  const rows: TestCheckpointRows = {}
+  for (const [key, meta] of Object.entries(snapshot.meta)) {
+    if (meta.stateVersion === undefined) continue
+    rows[key] = { ver: meta.stateVersion, seq: meta.seq, val: structuredClone(snapshot.states[key]) }
+  }
+  return rows
+}
+
+/**
+ * Replay a decoded test log from stored checkpoint rows through the test
+ * Session-data provider and the real projection registry.
+ */
+export function restoreTestCheckpoint(
+  ctx: Context,
+  rows: Readonly<TestCheckpointRows>,
+  log: { readonly header: SessionHeader; readonly events: readonly SessionEvent[]; readonly inheritedEventCount: SessionLogOffset },
+): { snapshot: ReturnType<Context['sessionProjections']['getProjections']>; checkpoint: TestCheckpointRows } {
+  const data = testSessionDataOf(ctx).replayDecodedLog(log, rows)
+  return {
+    snapshot: ctx.sessionProjections.getProjections(data),
+    checkpoint: testCheckpointRowsOf(data),
+  }
+}
 
 /** Deterministic instant used for every seeded record and fake title. */
 export const T0 = 1_700_000_000_000
@@ -1023,19 +1173,20 @@ export class FakeSessionQuery {
 
 /** Scripted cached projection row of one Session. */
 export interface FakeCachedProjectionRow {
-  /** Projection values map; the cache stores one entry per registered unit. */
-  readonly values?: Readonly<Record<string, unknown>>
+  /** Raw `devLead` projection state as the persisted cache decodes it. */
+  readonly state: DevLeadProjectionState
   /** Emulate a stateVersion-mismatched row the real cache discards on read. */
   readonly stale?: boolean
 }
 
 /**
- * Fake `ctx.sessionProjectionCache`: scripted `cachedSnapshot(header)` rows keyed
- * by Session identity, exactly the structural slice cold lead rehydration reads.
+ * Fake `ctx.sessionProjectionCache`: scripted stored rows keyed by Session
+ * identity, served through the harness Session-data provider's
+ * `getStatesFromCache()` just like the persisted cache in DSH 0.3.
  */
 export class FakeProjectionCache {
   private readonly rows = new Map<string, FakeCachedProjectionRow>()
-  /** Number of `cachedSnapshot` lookups. */
+  /** Number of cached-state lookups. */
   lookupCalls = 0
   /** Number of eager `write` checkpoints. */
   writeCalls = 0
@@ -1066,14 +1217,12 @@ export class FakeProjectionCache {
     state: { readonly enabled: boolean; readonly sessions?: readonly string[] },
     options: { readonly stale?: boolean } = {},
   ): this {
-    const values = {
-      devLead: {
-        enabled: state.enabled,
-        sessions: state.sessions ?? [],
-        notifications: [],
-      },
+    const stored: DevLeadProjectionState = {
+      ...emptyDevLeadProjectionState(),
+      enabled: state.enabled,
+      sessions: state.sessions ?? [],
     }
-    return this.set(sessionId, options.stale === true ? { values, stale: true } : { values })
+    return this.set(sessionId, options.stale === true ? { state: stored, stale: true } : { state: stored })
   }
 
   /**
@@ -1086,17 +1235,34 @@ export class FakeProjectionCache {
   }
 
   /**
-   * Serve one cached row by Session identity.
+   * Serve decoded cached states by Session identity.
    * @param header - persisted Session header.
-   * @returns the cached row, or undefined when absent.
+   * @param keys - optional projection-key selection.
+   * @returns the decoded state snapshot, or undefined when absent.
    */
-  cachedSnapshot(header: unknown): FakeCachedProjectionRow | undefined {
+  statesFromCache(
+    header: unknown,
+    keys?: readonly string[] | ReadonlySet<string>,
+  ): SessionStateSnapshot | undefined {
     this.lookupCalls += 1
     if (this.lookupError !== undefined) throw this.lookupError
     const id = (header as { id?: unknown } | undefined)?.id
     const row = typeof id === 'string' ? this.rows.get(id) : undefined
     // A stateVersion-mismatched row is discarded, exactly like the real cache.
-    return row?.stale === true ? undefined : row
+    if (row === undefined || row.stale === true) return undefined
+    if (keys !== undefined && ![...keys].includes('devLead')) return undefined
+    return {
+      asOfSeq: -1 as SessionSeqCursor,
+      states: { devLead: structuredClone(row.state) },
+      meta: {
+        devLead: {
+          seq: -1 as SessionSeqCursor,
+          stateVersion: devLeadProjectionDefinition.stateVersion,
+          registered: true,
+          error: false,
+        },
+      },
+    }
   }
 
   /**
@@ -1172,17 +1338,6 @@ export class FakeSessionController {
   createHandler: ((request: SessionCreateRequest) => SessionCreateValue | Promise<SessionCreateValue>) | undefined
   /** Scripted `resolveAgent` body. */
   resolveHandler: FakeResolveHandler | undefined
-  /** Catalog value returned by {@link modelCatalog}. */
-  modelCatalogResult: unknown = {
-    default: { provider: 'provider-a', model: 'model-a' },
-    routableProviders: [],
-    groups: [],
-    failures: [],
-  }
-  /** When set, every {@link modelCatalog} call rejects. */
-  modelCatalogError: Error | undefined
-  /** Number of {@link modelCatalog} calls. */
-  modelCatalogCalls = 0
 
   /**
    * @param error - thrown by every `create` call when set.
@@ -1202,16 +1357,6 @@ export class FakeSessionController {
   }
 
   /**
-   * Read the scripted model catalog.
-   * @returns the scripted catalog value.
-   */
-  async modelCatalog(): Promise<unknown> {
-    this.modelCatalogCalls += 1
-    if (this.modelCatalogError !== undefined) throw this.modelCatalogError
-    return this.modelCatalogResult
-  }
-
-  /**
    * Resolve or fail one cold Session.
    * @param sessionId - addressed Session identity.
    * @returns the scripted resolve result.
@@ -1227,6 +1372,36 @@ export class FakeSessionController {
   /** Session-controller-shaped value for `ctx.provide`. */
   asService(): SessionController {
     return this as unknown as SessionController
+  }
+}
+
+/** Fake `ctx.modelController`: replays one scripted Host model catalog. */
+export class FakeModelController {
+  /** Catalog value returned by {@link catalog}. */
+  catalogResult: unknown = {
+    default: { provider: 'provider-a', model: 'model-a' },
+    routableProviders: [],
+    groups: [],
+    failures: [],
+  }
+  /** When set, every {@link catalog} call rejects. */
+  catalogError: Error | undefined
+  /** Number of {@link catalog} calls. */
+  catalogCalls = 0
+
+  /**
+   * Read the scripted model catalog.
+   * @returns the scripted catalog value.
+   */
+  async catalog(): Promise<unknown> {
+    this.catalogCalls += 1
+    if (this.catalogError !== undefined) throw this.catalogError
+    return this.catalogResult
+  }
+
+  /** Model-controller-shaped value for `ctx.provide`. */
+  asService(): object {
+    return this
   }
 }
 
@@ -1355,11 +1530,12 @@ export async function buildPersistedLog(
   options: { readonly cwd?: string } = {},
 ): Promise<PersistedLog> {
   const ctx = new Context()
+  await ctx.plugin(TestSessionDataService)
   await ctx.plugin(SessionStore)
   try {
     const session = options.cwd === undefined
-      ? ctx.sessions.create(SessionId(sessionId))
-      : ctx.sessions.create(SessionId(sessionId), { meta: { cwd: options.cwd } })
+      ? createTestSession(ctx, SessionId(sessionId))
+      : createTestSession(ctx, SessionId(sessionId), { meta: { cwd: options.cwd } })
     build(session)
     return { header: session.header, events: session.snapshotEvents(), inheritedEventCount: 0 }
   } finally {
@@ -1432,9 +1608,11 @@ export interface ForkedPersistedLogSeed {
  */
 export async function buildForkedPersistedLogs(seed: ForkedPersistedLogSeed): Promise<ForkedPersistedLogs> {
   const ctx = new Context()
+  await ctx.plugin(TestSessionDataService)
   await ctx.plugin(SessionStore)
   try {
-    const parent = ctx.sessions.create(
+    const parent = createTestSession(
+      ctx,
       SessionId(seed.parentId),
       seed.cwd === undefined ? undefined : { meta: { cwd: seed.cwd } },
     )
@@ -1444,7 +1622,7 @@ export async function buildForkedPersistedLogs(seed: ForkedPersistedLogSeed): Pr
     let child: Session
     if (seed.origin === 'subagent') {
       const inheritedEventCount = SessionLogOffset(Number(last.seq) + 1)
-      child = ctx.sessions.create(SessionId(seed.childId), {
+      child = createTestSession(ctx, SessionId(seed.childId), {
         seed: buildForkSeed(parent.snapshotEvents(), last.seq),
         inheritedEventCount,
         meta: {
@@ -1454,7 +1632,7 @@ export async function buildForkedPersistedLogs(seed: ForkedPersistedLogSeed): Pr
         },
       })
     } else {
-      child = ctx.sessions.fork(parent, last.seq, SessionId(seed.childId))
+      child = forkTestSession(ctx, parent, last.seq, SessionId(seed.childId))
     }
     seed.buildChild?.(child)
     return {
@@ -1495,7 +1673,7 @@ export function attachPersistedLead(
   agents: FakeAgentRegistry,
   seed: PersistedLeadSeed & { readonly watched: readonly string[] },
 ): FakeAgent {
-  const session = ctx.sessions.create(SessionId(seed.sessionId))
+  const session = createTestSession(ctx, SessionId(seed.sessionId))
   if (seed.enabled !== false) appendPluginRecord(session, DEVLEAD_MODE_RECORD_TYPE, modeRecord(true, T0))
   appendPluginRecord(session, DEVLEAD_WATCH_RECORD_TYPE, watchRecord(seed.watched, T0))
   seed.seed?.(session)
@@ -1526,6 +1704,8 @@ export interface BootServiceOptions {
   readonly workspaceRegistry?: FakeWorkspaceRegistry
   /** Fake Session controller to provide. */
   readonly sessionController?: FakeSessionController
+  /** Fake Host model controller to provide. */
+  readonly modelController?: FakeModelController
   /** Fake Session query engine to provide (cold logs and titles). */
   readonly sessionQuery?: FakeSessionQuery
   /** Fake Session projection cache to provide (cold lead pre-filter). */
@@ -1571,6 +1751,7 @@ export interface ServiceHarness {
   readonly sessionTitle: FakeSessionTitle
   readonly workspaceRegistry: FakeWorkspaceRegistry | undefined
   readonly sessionController: FakeSessionController | undefined
+  readonly modelController: FakeModelController | undefined
   readonly sessionQuery: FakeSessionQuery | undefined
   readonly projectionCache: FakeProjectionCache | undefined
   readonly worktrees: FakeWorktreesCapability | undefined
@@ -1593,6 +1774,7 @@ export interface ServiceHarness {
 export async function bootService(options: BootServiceOptions = {}): Promise<ServiceHarness> {
   bootCounter += 1
   const ctx = new Context()
+  await ctx.plugin(TestSessionDataService)
   await ctx.plugin(SessionStore)
   await ctx.plugin(SessionProjectionRegistry)
   // A no-op durability participant, so `sessions.flush()` reports true the way
@@ -1607,10 +1789,10 @@ export async function bootService(options: BootServiceOptions = {}): Promise<Ser
   }
   const leadId = options.leadId ?? `service-lead-${String(bootCounter)}`
   const leadSession = options.leadCwd === undefined
-    ? ctx.sessions.create(SessionId(leadId))
-    : ctx.sessions.create(SessionId(leadId), { meta: { cwd: options.leadCwd } })
+    ? createTestSession(ctx, SessionId(leadId))
+    : createTestSession(ctx, SessionId(leadId), { meta: { cwd: options.leadCwd } })
   const sessions: Record<string, Session> = { [leadId]: leadSession }
-  for (const id of options.sessionIds ?? []) sessions[id] = ctx.sessions.create(SessionId(id))
+  for (const id of options.sessionIds ?? []) sessions[id] = createTestSession(ctx, SessionId(id))
   options.seedSessions?.(sessions)
   if (options.enabled !== undefined) appendPluginRecord(leadSession, DEVLEAD_MODE_RECORD_TYPE, modeRecord(options.enabled, T0))
   if (options.watched !== undefined) appendPluginRecord(leadSession, DEVLEAD_WATCH_RECORD_TYPE, watchRecord(options.watched, T0))
@@ -1627,6 +1809,7 @@ export async function bootService(options: BootServiceOptions = {}): Promise<Ser
   ctx.provide('sessionTitle', sessionTitle.asService())
   if (options.workspaceRegistry !== undefined) ctx.provide('workspaceRegistry', options.workspaceRegistry.asRegistry())
   if (options.sessionController !== undefined) ctx.provide('sessionController', options.sessionController.asService())
+  if (options.modelController !== undefined) ctx.provide('modelController', options.modelController.asService())
   if (options.sessionQuery !== undefined) ctx.provide('sessionQuery', options.sessionQuery.asService())
   if (options.projectionCache !== undefined) ctx.provide('sessionProjectionCache', options.projectionCache.asService())
   if (options.sessionPersistence !== undefined) ctx.provide('sessionPersistence', options.sessionPersistence)
@@ -1652,6 +1835,7 @@ export async function bootService(options: BootServiceOptions = {}): Promise<Ser
     sessionTitle,
     workspaceRegistry: options.workspaceRegistry,
     sessionController: options.sessionController,
+    modelController: options.modelController,
     sessionQuery: options.sessionQuery,
     projectionCache: options.projectionCache,
     worktrees: options.worktrees,
@@ -1738,6 +1922,7 @@ export async function bootHub(options: BootHubOptions = {}): Promise<HubHarness>
   bootCounter += 1
   const bootId = bootCounter
   const ctx = new Context()
+  await ctx.plugin(TestSessionDataService)
   await ctx.plugin(SessionStore)
   const flushCalls: string[] = []
   if (options.persistence !== false) {
@@ -1746,13 +1931,13 @@ export async function bootHub(options: BootHubOptions = {}): Promise<HubHarness>
       if (options.flushFailure !== undefined) throw options.flushFailure
     })
   }
-  const watched = ctx.sessions.create(SessionId(`hub-watched-${String(bootId)}`))
+  const watched = createTestSession(ctx, SessionId(`hub-watched-${String(bootId)}`))
   options.seedWatched?.(watched)
   const agents = new FakeAgentRegistry()
   const leads: HubLead[] = []
   const seeds = options.leads ?? [{ enabled: true, watched: [String(watched.id)] }]
   seeds.forEach((seed, index) => {
-    const session = ctx.sessions.create(SessionId(`hub-lead-${String(bootId)}-${String(index + 1)}`))
+    const session = createTestSession(ctx, SessionId(`hub-lead-${String(bootId)}-${String(index + 1)}`))
     if (seed.enabled !== false) appendPluginRecord(session, DEVLEAD_MODE_RECORD_TYPE, modeRecord(true, T0))
     const watchedIds = seed.watched ?? [String(watched.id)]
     appendPluginRecord(session, DEVLEAD_WATCH_RECORD_TYPE, watchRecord(watchedIds, T0))

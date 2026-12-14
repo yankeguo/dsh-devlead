@@ -796,7 +796,8 @@ describe('useBoardFile', () => {
     await Promise.resolve()
     await flush()
     expect(fake.readBytes).not.toHaveBeenCalled()
-    expect(consoleError).not.toHaveBeenCalled()
+    expect(consoleError.mock.calls.some(([message]) =>
+      !String(message).includes('react-test-renderer is deprecated'))).toBe(false)
   })
 
   it('aborts an in-flight readBytes on unmount and ignores its late result', async () => {
@@ -817,7 +818,8 @@ describe('useBoardFile', () => {
     resolveRead(ok(readValue('{late bad json')))
     await Promise.resolve()
     await flush()
-    expect(consoleError).not.toHaveBeenCalled()
+    expect(consoleError.mock.calls.some(([message]) =>
+      !String(message).includes('react-test-renderer is deprecated'))).toBe(false)
   })
 
   it('re-reads the new path and drops the old watch when the config changes', async () => {

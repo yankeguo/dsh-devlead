@@ -1497,7 +1497,7 @@ export class DevLeadNotificationHub {
    */
   private record(leadId: string, notification: DevLeadNotification): void {
     // Defensive: even if a runtime index were corrupted, never append to the
-    // Session currently publishing the event (rc.1 rejects reentrant appends).
+    // Session currently publishing the event (DSH rejects reentrant appends).
     if (notification.sessionId === leadId) return
     const runtime = this.leads.get(leadId)
     if (runtime === undefined) return

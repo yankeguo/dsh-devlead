@@ -284,8 +284,8 @@ export const TOOL_PARAMETERS = {
       type: 'boolean',
       description: 'Agent Teams is your judgment: true for complex, multi-step, or parallel work that benefits from '
         + 'subagent collaboration, false to disable, omit for simple linear work (Host default). Obey an explicit '
-        + 'human on/off. Creation-time only. true requires DSH 0.2.2-rc.2 or newer with the Agent Teams service '
-        + 'composed; otherwise it fails with DEVLEAD_TEAM_UNAVAILABLE—omit it and continue without Team mode '
+        + 'human on/off. Creation-time only. true requires the Host to compose the Agent Teams service; '
+        + 'otherwise it fails with DEVLEAD_TEAM_UNAVAILABLE—omit it and continue without Team mode '
         + 'instead of retrying or blocking.',
     },
   },
