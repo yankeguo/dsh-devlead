@@ -1,7 +1,8 @@
 # DSH 兼容性
 
 本项目只支持 DeepSeek Harness 的 **0.3.0-rc.x** 线，验证基线为当前安装版
-**`0.3.0-rc.2`**。`0.2.2-rc.*` 及其更早版本不再支持，也不再保留针对这些版本的运行时分支、
+**`0.3.0-rc.2`**。当前插件发布候选为 **0.5.0-rc.1**（prerelease，npm dist-tag `next`；稳定版
+`latest` 保持 `0.4.3`）。`0.2.2-rc.*` 及其更早版本不再支持，也不再保留针对这些版本的运行时分支、
 类型兜底或提示文案。本文记录当前兼容范围、0.3 API 迁移结论与验证门禁；历史发布说明与
 e2e 证据保留在 `docs/releases/`、`docs/e2e-evidence/`，其中的旧范围不代表当前契约。
 
@@ -119,7 +120,7 @@ e2e 证据保留在 `docs/releases/`、`docs/e2e-evidence/`，其中的旧范围
 5. 行为/兼容性变化同步更新 `README.md`、`README.zh.md`、本文件与 `docs/DESIGN.md`；
    `docs/releases/` 与 `docs/e2e-evidence/` 只追加新记录，不改写历史事实。
 
-当前基线验证（2026-12-14，安装版 DSH `0.3.0-rc.2`）：`pnpm verify` 通过；
+当前基线验证（2026-12-14，安装版 DSH `0.3.0-rc.2`，插件候选 `0.5.0-rc.1`）：`pnpm verify` 通过；
 `pnpm check:packages` 通过；真实 E2E `--flow patch` 与 `--flow installed` 完整 5 阶段各
 **244/244** 通过（各 241 PASS + 3 条无凭据模型选择 SKIP），`pnpm e2e --no-worktree`
 **220/220** 通过。E2E 入口现在显式要求

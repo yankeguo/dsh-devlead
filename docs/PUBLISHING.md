@@ -155,13 +155,11 @@ git status                 # 必须干净
 
 ### 2. 统一升级 6 个包的版本
 
-所有包使用同一版本号。一行命令改完（当前示例 `0.4.3`；历史 `0.4.2-rc.1` – `0.4.2-rc.10` 的 bump 已在
-各自候选发布准备中完成，`0.4.0-rc.1` 的 bump 在 Batch 2 完成，稳定版 `0.4.0`、补丁版 `0.4.1`、`0.4.2`、
-候选 `0.4.3-rc.1` – `0.4.3-rc.4` 与本次稳定版 `0.4.3` 的 bump 分别在各自发布准备中完成；此命令保留为
-流程模板，重复执行同版本无副作用）：
+所有包使用同一版本号。一行命令改完（当前示例 `0.5.0-rc.1`；历史版本的 bump 已在各自发布准备中完成；
+此命令保留为流程模板，重复执行同版本无副作用）：
 
 ```sh
-export VERSION=0.4.3
+export VERSION=0.5.0-rc.1
 node -e '
   const fs = require("node:fs")
   const files = ["package.json"]
@@ -231,12 +229,13 @@ pnpm e2e --no-worktree --no-build         # 跳过实验 forge bundle 组合（�
 ```
 
 阶段 pin 以 `scripts/e2e-smoke.mjs` 的 `EXPECTED_CHECKS` 为准（30 / 18 / 24 / **141** / 31；删增
-check 都会使对应阶段失败），不要在本页复制旧数字作为验收依据。当前 `0.4.3` 冻结树目标完整流为
+check 都会使对应阶段失败），不要在本页复制旧数字作为验收依据。当前 `0.5.0-rc.1` 冻结树目标完整流为
 **244/244**、`--no-worktree` 为 **220/220**，实际结果只能以当次真实输出为准；完整流目标是
-**241 PASS + 3** 条无 provider 凭据的正向模型选择 SKIP（SKIP 未执行、不能算通过）。`0.4.3` 发布轮
-实际执行的 patch 完整流实测与退出码见 [`docs/e2e-evidence/v0.4.3-release-prep.md`](e2e-evidence/v0.4.3-release-prep.md)
-（上一稳定版 `0.4.2` 的记录见
-[`docs/e2e-evidence/v0.4.2-release-prep.md`](e2e-evidence/v0.4.2-release-prep.md)）。
+**241 PASS + 3** 条无 provider 凭据的正向模型选择 SKIP（SKIP 未执行、不能算通过）。`0.5.0-rc.1` 发布轮
+实际执行的 patch/installed/no-worktree 实测与退出码见
+[`docs/e2e-evidence/v0.5.0-rc.1-release-prep.md`](e2e-evidence/v0.5.0-rc.1-release-prep.md)
+（上一稳定版 `0.4.3` 的记录见
+[`docs/e2e-evidence/v0.4.3-release-prep.md`](e2e-evidence/v0.4.3-release-prep.md)）。
 阶段 3 在全部旧检查之上另含 board/notes 检查：真实 `updateBoard` 写入/per-project CAS、notes create → 原生
 absolutePath 写入 → read/list 惰性对账、真实 `devlead_board_note_read` tool→service 路径、index/Markdown 磁盘 read-back、webserver/index-inject global、lead-off store 释放、独立磁盘 revision/
 内容 read-back；动态看板默认路径/global 相关断言在阶段 1、1b、2。上一稳定版 `0.4.0` 冻结树的历史真实输出（含真实
@@ -271,18 +270,19 @@ record schema / migration 的任何异常都按“可能不可恢复”处理，
 
 ```sh
 git add -A
-git commit -m "chore(release): v0.4.3"
+git commit -m "chore(release): v0.5.0-rc.1"
 git push origin main
-git tag -a v0.4.3 -m "v0.4.3"
-git push origin v0.4.3             # 触发 .github/workflows/publish.yml
+git tag -a v0.5.0-rc.1 -m "v0.5.0-rc.1"
+git push origin v0.5.0-rc.1        # 触发 .github/workflows/publish.yml
 ```
 
-> 本版 `0.4.3` 是 **stable**：CI 按版本自动推导 dist-tag 为 `latest`，本地预检使用
-> `pnpm release:dry`（默认 `latest`）。stage 与 approve 前公开 `latest` 仍为 `0.4.2`、`next` 仍为
-> `0.4.3-rc.4`；approve 后 `latest` 指向 `0.4.3`，`next` 不变。打 tag 与 push 属于人类批准动作；
-> 本次由人类明确指示后执行。通用检查清单可参考下文 [「0.4.0 稳定版发布步骤与检查」](#9-040-稳定版发布步骤与检查)
-> （历史稳定版实例）与 0.4.1 / 0.4.2-rc.1 – rc.10 / 0.4.2 / 0.4.3-rc.1 – rc.4 的历史检查记录；
-> 旧记录不替代本版冻结树验收。
+> 本版 `0.5.0-rc.1` 是 **prerelease**：CI 按版本自动推导 dist-tag 为 `next`（稳定版才是 `latest`），
+> 本地预检必须显式使用 `node scripts/stage-release.mjs --dry-run --dist-tag next`；
+> stage 与 approve 前公开 `latest` 仍为 `0.4.3`、`next` 仍为 `0.4.3-rc.4`；approve 后 `next` 指向
+> `0.5.0-rc.1`，`latest` 保持 `0.4.3`。prerelease 安装时必须写精确版本。打 tag 与 push 属于人类批准
+> 动作；本次由人类明确指示后执行。通用检查清单可参考下文
+> [「0.4.0 稳定版发布步骤与检查」](#9-040-稳定版发布步骤与检查)（历史稳定版实例）与 0.4.1 /
+> 0.4.2-rc.1 – rc.10 / 0.4.2 / 0.4.3-rc.1 – rc.4 / 0.4.3 的历史检查记录；旧记录不替代本版冻结树验收。
 
 `publish.yml` 的行为：
 
@@ -324,13 +324,10 @@ stage 成功后**什么都不会公开**。维护者在 npmjs.com 网页上批�
 1. 用对 `@yankeguo` 有写权限的维护者账号登录 [npmjs.com](https://www.npmjs.com/)，按提示完成 2FA。
 2. 打开 staged 队列 / pending approvals 页面（账号下的 staged packages；每个包的 **Versions**
    页也会显示该版本的 staged / 待批准状态与审批入口，页面约每分钟自动刷新）。
-3. **先核对再批准**：6 条 staged 记录的包名、版本号（本次全部为 `0.4.3`）与记录携带的
-   dist-tag（本次全部为 `latest`）必须与 CI job summary 一致。**版本或 dist-tag 不对的记录不要批准**，
-   先按本节末尾的 reject 说明清理。**本次只批准本次 CI 为 `0.4.3` 生成的 6 条 staged 记录
-   （dist-tag `latest`）**；历史候选 `0.4.2-rc.1`、`0.4.2-rc.4` 与 `0.4.2-rc.8` 的 staged 记录从未
-   approve，**不要批准**；批准本版前请 reject 或明确忽略。`0.4.2-rc.10`、稳定版 `0.4.2` 与候选
-   `0.4.3-rc.1` / `0.4.3-rc.2` / `0.4.3-rc.3` / `0.4.3-rc.4` 已 approve 并公开，其记录不在
-   staged 队列中；所有历史记录同样不得混入批准。
+3. **先核对再批准**：6 条 staged 记录的包名、版本号（本次全部为 `0.5.0-rc.1`）与记录携带的
+   dist-tag（本次全部为 `next`）必须与 CI job summary 一致。**版本或 dist-tag 不对的记录不要批准**，
+   先按本节末尾的 reject 说明清理。**本次只批准本次 CI 为 `0.5.0-rc.1` 生成的 6 条 staged 记录
+   （dist-tag `next`）**；其它版本或所有历史候选的记录不得混入批准。
 4. 勾选该版本全部 6 个包后**批量 approve**（网页要求 2FA 确认）。npm **每批准一个就立即公开
    该包**：approve 即公开、**不可撤销**；中途中断时已批准的包已经公开，剩余包仍留在 staged
    队列，可继续批准。网页批量批准不保证逐包先后顺序；若需要严格控制“依赖先、bundle 最后”
@@ -344,8 +341,8 @@ approve 后逐包核对 npm `dist-tags`（`latest` 指向稳定版；`next`/其�
 ```sh
 npm view @yankeguo/dsh-devlead-bundle dist-tags
 npm view @yankeguo/dsh-devlead dist-tags
-# 本次 stable 期望：stage 不改变公开 dist-tag，approve 前 latest = 0.4.2、next = 0.4.3-rc.4；
-# approve 0.4.3 后 latest = 0.4.3，next 保持 0.4.3-rc.4
+# 本次 prerelease 期望：stage 不改变公开 dist-tag，approve 前 latest = 0.4.3、next = 0.4.3-rc.4；
+# approve 0.5.0-rc.1 后 next = 0.5.0-rc.1，latest 保持 0.4.3
 ```
 
 也可以在 npmjs.com 各包页面的 **Versions** 里核对哪个版本带 `latest` / `next` 标签。
@@ -371,13 +368,13 @@ reject staged 记录**不会**撤销任何已 approve 的版本（已 approve = 
 在仓库根目录执行：
 
 ```sh
-# 本次 stable 0.4.3（tag 已存在，--verify-tag 保证只对既有 tag 建 Release，绝不创建/移动 tag）
+# 本次 prerelease 0.5.0-rc.1（tag 已存在，--verify-tag 保证只对既有 tag 建 Release，绝不创建/移动 tag）
+gh release create v0.5.0-rc.1 --repo yankeguo/dsh-devlead --title v0.5.0-rc.1 \
+  --notes-file docs/releases/v0.5.0-rc.1.md --verify-tag --prerelease --latest=false
+
+# 稳定版历史示例 0.4.3（已以 latest 发布）
 gh release create v0.4.3 --repo yankeguo/dsh-devlead --title v0.4.3 \
   --notes-file docs/releases/v0.4.3.md --verify-tag --latest
-
-# prerelease 历史示例 0.4.3-rc.4（已以 next 发布）
-gh release create v0.4.3-rc.4 --repo yankeguo/dsh-devlead --title v0.4.3-rc.4 \
-  --notes-file docs/releases/v0.4.3-rc.4.md --verify-tag --prerelease --latest=false
 ```
 
 - `--verify-tag`：只使用远端已存在的 tag；tag 不存在时命令失败，**不会创建、移动或重建 tag**。
@@ -394,40 +391,40 @@ gh release create v0.4.3-rc.4 --repo yankeguo/dsh-devlead --title v0.4.3-rc.4 \
 创建后核对「npm dist-tags ↔ git tag ↔ GitHub Release」三者一致：
 
 ```sh
-git rev-parse v0.4.3^{commit}                    # tag 指向的 commit
-gh release view v0.4.3 --repo yankeguo/dsh-devlead \
+git rev-parse v0.5.0-rc.1^{commit}                 # tag 指向的 commit
+gh release view v0.5.0-rc.1 --repo yankeguo/dsh-devlead \
   --json tagName,isPrerelease,isDraft,targetCommitish
 gh release list --repo yankeguo/dsh-devlead --limit 5 --json tagName,isLatest
 npm view @yankeguo/dsh-devlead-bundle dist-tags
 ```
 
-本次 stable 期望：6 个包的 `@0.4.3` 在 npm 可见；`dist-tags.latest = 0.4.3`、
-`dist-tags.next` 保持 `0.4.3-rc.4`；GitHub Release 指向 tag `v0.4.3` 与同一 commit，
-`isPrerelease=false`、`isLatest=true`、`isDraft=false`。prerelease 发布则是 `dist-tags.next = <version>`、
-`latest` 不变，Release `isLatest=false`、`isPrerelease=true`。
+本次 prerelease 期望：6 个包的 `@0.5.0-rc.1` 在 npm 可见；`dist-tags.next = 0.5.0-rc.1`、
+`dist-tags.latest` 保持 `0.4.3`；GitHub Release 指向 tag `v0.5.0-rc.1` 与同一 commit，
+`isPrerelease=true`、`isLatest=false`、`isDraft=false`。稳定版发布则是 `dist-tags.latest = <version>`、
+`next` 不变，Release `isLatest=true`、`isPrerelease=false`。
 
 ### 8. 发布后校验
 
 网页 approve 完成、并按第 7 步手动创建 GitHub Release 后执行：
 
 ```sh
-npm view @yankeguo/dsh-devlead-bundle@0.4.3 version dist-tags
-npm view @yankeguo/dsh-devlead@0.4.3 version
-npm view @yankeguo/dsh-command-devlead@0.4.3 version
+npm view @yankeguo/dsh-devlead-bundle@0.5.0-rc.1 version dist-tags
+npm view @yankeguo/dsh-devlead@0.5.0-rc.1 version
+npm view @yankeguo/dsh-command-devlead@0.5.0-rc.1 version
 
-gh release view v0.4.3 --repo yankeguo/dsh-devlead
+gh release view v0.5.0-rc.1 --repo yankeguo/dsh-devlead
 ```
 
-本次三方核对：6 个包的 `@0.4.3` 在 npm 可见、`dist-tags.latest` 指向 **`0.4.3`**、
-`dist-tags.next` 保持 **`0.4.3-rc.4`**；GitHub Release 指向 tag `v0.4.3` 与同一 commit
-（`isPrerelease=false`、`isLatest=true`）。
+本次三方核对：6 个包的 `@0.5.0-rc.1` 在 npm 可见、`dist-tags.next` 指向 **`0.5.0-rc.1`**、
+`dist-tags.latest` 保持 **`0.4.3`**；GitHub Release 指向 tag `v0.5.0-rc.1` 与同一 commit
+（`isPrerelease=true`、`isLatest=false`）。
 npmjs.com 上每个包应显示 **provenance / attestation**（公开仓库 + GitHub-hosted runner 自动
 生成）。
 
-在 DSH 中安装验证（安装本版可写精确版本 `@0.4.3`；prerelease 必须写精确版本，发布后 24 小时内不要用 `@next`）：
+在 DSH 中安装验证（prerelease 必须写精确版本，发布后 24 小时内不要用 `@next`）：
 
 ```sh
-dsh plugin --profile desktop add @yankeguo/dsh-devlead-bundle@0.4.3
+dsh plugin --profile desktop add @yankeguo/dsh-devlead-bundle@0.5.0-rc.1
 ```
 
 然后刷新 Web 页面，开一个会话执行 `/devlead on`，再让模型
@@ -524,9 +521,9 @@ bundle 依赖，把它加进 workspace 后 `pnpm install` 会同步锁文件；�
   预检；approve 前 `latest` 为上一稳定版 `0.4.2`，`next` 保持 `0.4.3-rc.4`）。
 - 试验版/预发布：**打 prerelease tag 并推送即可**——CI 自动以 `next` dist-tag stage（稳定版才用
   `latest`），其余流程与稳定版完全一致（npmjs.com 网页 approve + 手动 GitHub Release 标
-  prerelease）。最近候选 **0.4.3-rc.4** 走这条路径（本地预检显式
-  `node scripts/stage-release.mjs --dry-run --dist-tag next`；approve 前 `next` 为 `0.4.3-rc.3`、
-  `latest` 保持 `0.4.2`；approve 后 `next=0.4.3-rc.4`）。以已发布的 **0.4.0-rc.1** 为例：
+  prerelease）。当前候选 **0.5.0-rc.1** 走这条路径（本地预检显式
+  `node scripts/stage-release.mjs --dry-run --dist-tag next`；approve 前 `next` 为 `0.4.3-rc.4`、
+  `latest` 保持 `0.4.3`；approve 后 `next=0.5.0-rc.1`）。以已发布的 **0.4.0-rc.1** 为例：
   ```sh
   git tag -a v0.4.0-rc.1 -m "v0.4.0-rc.1"
   git push origin v0.4.0-rc.1                 # CI 以 next stage 全部 6 包（provenance，不公开）
@@ -668,6 +665,14 @@ bundle 依赖，把它加进 workspace 后 `pnpm install` 会同步锁文件；�
   各版发布时同步 README / README.zh 与 `docs/releases/v<version>.md`；0.2.0 另复核
   旧 core + 新 tool 混装时 `isolation` 的防御性降级（tool 对缺失字段回退
   `{requested:'none',status:'none'}`）。
+  **0.5.0-rc.1**（prerelease，dist-tag `next`，下一 minor 0.5.0 的首个候选）只支持 DSH
+  `0.3.0-rc.x`（验证基线安装版 `0.3.0-rc.2`），`engines.dsh` 与所有 DSH peers 统一为
+  `^0.3.0-rc.2`；不再支持 DSH 0.2.x。工具链升级到 Node `^24.22.3 || >=26.13.1`、React 19.3.1、
+  zod 4.6.6、Cordis 4.2 与 schemastery 3.20。API 迁移覆盖 session-store plugin records、
+  session-data 生命周期、`sessionProjections.getProjectionsFromCache`、`modelController.catalog()`、
+  per-Agent `AgentToolRegistry` 工具可见性，以及 DSH 0.3 浏览器 `/client` 模块基线与 session-status
+  hook；同时修复 React 19 手动刷新与 watch 竞态。既有 DevLead 持久状态、board/notes schema、
+  配置与 17+1 工具面无需迁移。发布说明见 `docs/releases/v0.5.0-rc.1.md`。
 - 每次发版前同步 README / README.zh 与 `docs/releases/v<version>.md`，并确认 6 个包与根
   `package.json` 的 `version` 已一起 bump。
 

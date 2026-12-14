@@ -1,0 +1,587 @@
+$ pnpm run typecheck && pnpm run test && pnpm run build
+$ tsc -p tsconfig.json --noEmit
+$ vitest run
+
+ RUN  v4.1.12 /Users/guoyk/Workspace/src/github.com/yankeguo/dsh-devlead
+
+ ✓ packages/devlead/tests/supervision-log-recovery.spec.ts (25 tests) 358ms
+ ✓ packages/devlead/tests/lanes.spec.ts (43 tests) 457ms
+ ✓ packages/devlead/tests/notification.spec.ts (97 tests) 484ms
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardButton > renders nothing for a Session that is not an eligible lead
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardButton > renders nothing for a Session that is not an eligible lead
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardButton > renders nothing for a Session that is not an eligible lead
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardButton > renders nothing for a Session that is not an eligible lead
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardButton > renders nothing for a Session that is not an eligible lead
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardButton > opens the board from an icon-only, localized header action
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardButton > rerenders the tab-chip title when the locale changes
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanelView > renders nothing while disabled
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanelView > renders initial loading and file-not-found states distinctly
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanelView > renders initial loading and file-not-found states distinctly
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanelView > keeps automatic polling explicit when the file watch ends
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanelView > renders active, paused, and disabled auto-refresh states distinctly
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanelView > renders active, paused, and disabled auto-refresh states distinctly
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanelView > renders active, paused, and disabled auto-refresh states distinctly
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanelView > renders active, paused, and disabled auto-refresh states distinctly
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanelView > renders active, paused, and disabled auto-refresh states distinctly
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanelView > renders active, paused, and disabled auto-refresh states distinctly
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanelView > keeps polling busy text out of the polite live region
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanelView > renders parse failure, last success, technical detail, and a working retry
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanelView > renders blocked first, project details, native task disclosure, and revision metadata
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanelView > uses one compact header row without duplicating the tab title or read-only tag
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanelView > keeps ten stable card sections and replaces status dots and priority text with title-row glyphs
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanelView > removes redundant visible field labels while retaining their accessible semantics
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanelView > renders labelled KPI counts for every project status
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanelView > renders all-zero KPIs with neutral emphasis and accurate accessible counts
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanelView > counts only status=blocked as blocked, even when another status has blockers
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanelView > keeps card status semantics independent from priority
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanelView > exposes native task progress with explicit values and accessible copy
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanelView > collapses paused, done, and unlisted into native secondary disclosures
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanelView > renders a valid empty project list separately from a missing file
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanelView > renders real unlisted workspaces, session counts, activity, and no-activity rows
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanelView > does not claim no activity while the Session catalog is still pending
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanelView > keeps workspace pending/error states honest and supports English copy
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanelView > keeps workspace pending/error states honest and supports English copy
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanelView > keeps workspace pending/error states honest and supports English copy
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanelView > reports a workspace-list failure ahead of pending and unavailable hints
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanelView > reports a workspace-list failure ahead of pending and unavailable hints
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanelView > renders hostile board text literally without mounting markup or event handlers
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanelView > pins refresh, live status, error, disclosure, and read-only accessibility semantics
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanelView > pins refresh, live status, error, disclosure, and read-only accessibility semantics
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanelView > pins refresh, live status, error, disclosure, and read-only accessibility semantics
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanelView > pins refresh, live status, error, disclosure, and read-only accessibility semantics
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanelView > scopes generated group heading ids to each mounted panel
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanelView > scopes generated group heading ids to each mounted panel
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanelView > shows a compact notes count/latest chip and opens the immersive reader
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanelView > shows a compact notes count/latest chip and opens the immersive reader
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanelView > uses live stat time only for the selected ready document, never list order or chips
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanelView > uses live stat time only for the selected ready document, never list order or chips
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanelView > degrades empty, bad-index, missing-note, and bad-note states without harming the board
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanelView > degrades empty, bad-index, missing-note, and bad-note states without harming the board
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanelView > degrades empty, bad-index, missing-note, and bad-note states without harming the board
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanelView > degrades empty, bad-index, missing-note, and bad-note states without harming the board
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanel wiring > reads the default board path derived from the tab Session root
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+ ✓ packages/devlead/tests/notes-io.spec.ts (11 tests) 139ms
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanel wiring > never reads a board for a tab Session that is not an eligible lead
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+ ✓ packages/tool/tests/tools.spec.ts (198 tests) 764ms
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanel wiring > never reads a board for a tab Session that is not an eligible lead
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanel wiring > never reads a board for a tab Session that is not an eligible lead
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanel wiring > never reads a board for a tab Session that is not an eligible lead
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanel wiring > re-reads the new file when the tab Session root changes
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanel wiring > updates blocked KPI, banner, group, and revision together after automatic polling
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanel wiring > recovers blocked KPI and cards after a never-settling automatic stat
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanel wiring > stops reading and renders nothing when the tab Session leaves DevLead mode
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/board-render.spec.tsx > DevLeadBoardPanel wiring > derives notes paths and automatically refreshes both index metadata and the open note
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+ ✓ packages/client-ui/tests/board-render.spec.tsx (37 tests) 206ms
+ ✓ packages/devlead/tests/board-lifecycle.spec.ts (17 tests) 196ms
+ ✓ packages/devlead/tests/notes.spec.ts (15 tests) 983ms
+     ✓ enforces per-project count limits and ignores orphan bodies  432ms
+ ✓ packages/devlead/tests/board-race.spec.ts (6 tests) 98ms
+ ✓ packages/devlead/tests/isolation.spec.ts (13 tests) 103ms
+ ✓ packages/devlead/tests/subagent-activity.spec.ts (7 tests) 97ms
+ ✓ packages/devlead/tests/board-path.spec.ts (18 tests) 99ms
+ ✓ packages/tool/tests/board-tools.spec.ts (13 tests) 81ms
+stderr | packages/client-ui/tests/useBoardFile.spec.tsx > useBoardFile > is disabled without a global and performs no I/O
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/useBoardFile.spec.tsx > useBoardFile > stats then reads the absolute board path and returns a valid board
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/useBoardFile.spec.tsx > useBoardFile > maps stat not-found to empty, not an error
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/useBoardFile.spec.tsx > useBoardFile > maps readBytes not-found to empty, not an error
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/useBoardFile.spec.tsx > useBoardFile > distinguishes a Remote read failure from malformed content
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/useBoardFile.spec.tsx > useBoardFile > retains only last-success metadata when a later refresh has bad JSON
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/useBoardFile.spec.tsx > useBoardFile > treats schema drift and truncated reads as parse errors
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/useBoardFile.spec.tsx > useBoardFile > debounces bursts of change frames before rereading
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/useBoardFile.spec.tsx > useBoardFile > refreshes after watch readiness to close the initial subscription race
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/useBoardFile.spec.tsx > useBoardFile > does not let a stale failed request replace a newer successful revision
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/useBoardFile.spec.tsx > useBoardFile > marks an ended stream stale and reconnects it on manual refresh
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/useBoardFile.spec.tsx > useBoardFile > degrades to an ended watch when the change stream cannot start
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/useBoardFile.spec.tsx > useBoardFile > keeps polling after a rejected stream but reconnects only on manual refresh
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/useBoardFile.spec.tsx > useBoardFile > polls a missing board with bounded backoff until it appears
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/useBoardFile.spec.tsx > useBoardFile > polls a healthy board at the base cadence without exponential drift
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/useBoardFile.spec.tsx > useBoardFile > automatically recovers an initial read error through polling
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/useBoardFile.spec.tsx > useBoardFile > pauses while hidden or blurred and refreshes immediately on resume
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/useBoardFile.spec.tsx > useBoardFile > pauses while the Sidebar tab is hidden and resumes on its first visible render
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/useBoardFile.spec.tsx > useBoardFile > coalesces simultaneous triggers into one in-flight read and one trailing refresh
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/useBoardFile.spec.tsx > useBoardFile > publishes a timeout error before aborting a hung stat and recovering a newer board
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/useBoardFile.spec.tsx > useBoardFile > times out hung readBytes and recovers a newer revision through 'automatic' refresh
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/useBoardFile.spec.tsx > useBoardFile > times out hung readBytes and recovers a newer revision through 'manual' refresh
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/useBoardFile.spec.tsx > useBoardFile > stops empty-state polling on unmount
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/useBoardFile.spec.tsx > useBoardFile > keeps polling a missing board after the watch ends
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/useBoardFile.spec.tsx > useBoardFile > aborts an in-flight stat on unmount and ignores its late result
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/useBoardFile.spec.tsx > useBoardFile > aborts an in-flight readBytes on unmount and ignores its late result
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/useBoardFile.spec.tsx > useBoardFile > re-reads the new path and drops the old watch when the config changes
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/useBoardFile.spec.tsx > useBoardFile > clears the old path timer and polls only the replacement config
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/useBoardFile.spec.tsx > useBoardFile > aborts the watch and disposes its direct handle on unmount
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+ ✓ packages/client-ui/tests/useBoardFile.spec.tsx (29 tests) 204ms
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadBar > renders nothing for a subagent Session even with an enabled projection
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadBar > renders nothing without a projection or while mode is disabled
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadBar > renders nothing without a projection or while mode is disabled
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadBar > renders the enabled strip as status-only: label, counts, and help hint
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadBar > renders the latest retained notification in the live region
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadBar > renders a completed notification assistant summary as neutral detail
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadBar > prefers a real failure excerpt over the assistant summary
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadBar > renders the enabled strip when the projection collections are unusable
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadBar > renders the newest report with sender, kind, and summary
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadBar > keeps a newer turn notification ahead of an older report
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadBar > lets a report win an exact instant tie with the latest notification
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadBar > keeps a real notification ahead of a report whose drifted instant sanitizes to 0
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadBar > renders a lone drifted report with a degraded tooltip instead of crashing
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadBar > renders the English dictionary through the same injected t seat
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadBar > marks a progress report chip with the background lane
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadBar > marks a fyi report chip with the background lane
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadBar > marks a blocked report chip with the action-required lane
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadBar > marks a decision report chip with the action-required lane
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadBar > marks a question report chip with the action-required lane
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadBar > keeps a drifted report kind on the neutral lane
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadBar > renders the question lifecycle suffix with the raw literals on data attributes
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadBar > renders an open question without an answer suffix
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadBar > renders a repair-pending projection question as provisional in Chinese
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadBar > renders a repair-pending projection question as provisional in English
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadBar > renders the literal expired question status
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadBar > renders the literal cancelled question status
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadBar > degrades unknown lifecycle literals to neutral labels without crashing
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadBar > renders no lifecycle suffix on old rows or non-question reports
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadBar > renders no lifecycle suffix on old rows or non-question reports
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadBar > renders the English lifecycle copy through the injected t seat
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadBar > keeps a suppressed turn-end notification visible with a weakened wake marker
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+ ✓ packages/devlead/tests/board-io.spec.ts (9 tests) 107ms
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadBar > explains the included-in-sent-wake rule in the marker title
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadBar > degrades an unknown suppression reason to the neutral explanation
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadBar > renders old notification rows without suppression attributes or a wake marker
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadIconToggle > renders nothing without a projection
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadIconToggle > renders nothing for a subagent Session even with a projection
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadIconToggle > renders nothing for a subagent Session even with a projection
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadIconToggle > still renders the toggle for a top-level Session
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadIconToggle > renders the off-state button and turns mode on when clicked
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadIconToggle > stays rendered in the on state and turns mode off when clicked
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadIconToggle > disables the button and shows pending copy while a on command is in flight
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadIconToggle > disables the button and shows pending copy while a off command is in flight
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadIconToggle > reports a failed on attempt through the label, tooltip, and hidden live region
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadIconToggle > reports a failed off attempt with the off copy and keeps the control retryable
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadSessionMark > renders an accessible lead corner badge, not a row-selection overlay
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadSessionMark > renders a quieter watched mark for a row listed by the active lead
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadSessionMark > does not mark a plain unwatched row
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadSessionMark > renders nothing while the row carries no DevLead summary
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadSessionMark > adds no layout props to the Session row (no inline border/padding/height)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadSessionMark > adds no layout props to the Session row (no inline border/padding/height)
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadSessionAccessibleMark > keeps a localized lead explanation outside the hideable trailing seat
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadSessionAccessibleMark > renders no lead description for plain or watched non-lead rows
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadSessionAccessibleMark > renders no lead description for plain or watched non-lead rows
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadSessionHoverMark > renders the explanation line while the row summary says mode is enabled
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadSessionHoverMark > renders the watched explanation line for a watched non-lead row
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > DevLeadSessionHoverMark > renders nothing while the row summary says mode is disabled
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > useDevLeadAdmission > submits one click once and settles out of pending
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > useDevLeadAdmission > admits only one command for two clicks in the same render cycle
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > useDevLeadAdmission > stays pending until the command settles, then admits the next attempt
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > useDevLeadAdmission > keeps a settled failure and retires it when resetKey changes
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/render.spec.tsx > useDevLeadAdmission > drops a failure that settles after the mode changed mid-flight
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+ ✓ packages/client-ui/tests/render.spec.tsx (57 tests) 125ms
+ ✓ packages/tool/tests/board-note-tools.spec.ts (10 tests) 64ms
+ ✓ packages/devlead/tests/session-feature-contracts.spec.ts (5 tests) 43ms
+ ✓ packages/devlead/tests/fold.spec.ts (87 tests) 50ms
+ ✓ packages/client-ui/tests/board.spec.ts (70 tests) 32ms
+ ✓ packages/devlead/tests/regressions.spec.ts (4 tests) 38ms
+ ✓ packages/devlead/tests/outbox.spec.ts (27 tests) 36ms
+ ✓ packages/client-ui/tests/styles.spec.ts (30 tests) 16ms
+ ✓ packages/devlead/tests/record-api.spec.ts (9 tests) 24ms
+stderr | packages/client-ui/tests/note-file.spec.tsx > useDevLeadNote live Workspace Files observation > reads live bytes and stat time despite stale index bytes, without reopening for metadata refreshes
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/note-file.spec.tsx > useDevLeadNote live Workspace Files observation > refreshes body, live bytes, and observation time after both watch events and polling
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/note-file.spec.tsx > useDevLeadNote live Workspace Files observation > rejects a stat-reported oversized note before readBytes
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/note-file.spec.tsx > useDevLeadNote live Workspace Files observation > degrades invalid UTF-8 to a note parse error
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/note-file.spec.tsx > useDevLeadNote live Workspace Files observation > maps a missing live file to the note-empty state even when index metadata remains
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+ ✓ packages/client-ui/tests/note-file.spec.tsx (5 tests) 23ms
+ ✓ packages/devlead/tests/answers.spec.ts (41 tests) 15ms
+ ✓ packages/protocol/tests/board.spec.ts (53 tests) 14ms
+ ✓ packages/devlead/tests/domain.spec.ts (32 tests) 14ms
+ ✓ packages/devlead/tests/plugin-metadata.spec.ts (22 tests) 11ms
+ ✓ packages/devlead/tests/idempotency.spec.ts (10 tests) 19ms
+stderr | packages/client-ui/tests/apply.spec.ts > client apply > registers the gauge guide icon and renders it at the real described-card size
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+ ✓ packages/client-ui/tests/apply.spec.ts (18 tests) 17ms
+stderr | packages/client-ui/tests/markdown.spec.tsx > DevLeadMarkdown > renders headings, paragraphs, lists, quotes, code, and inline emphasis as React elements
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/markdown.spec.tsx > DevLeadMarkdown > creates anchors only for safe HTTP(S) links and keeps dangerous schemes as text
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+stderr | packages/client-ui/tests/markdown.spec.tsx > DevLeadMarkdown > treats HTML/event-handler strings as text and never installs an HTML sink
+react-test-renderer is deprecated. See https://react.dev/warnings/react-test-renderer
+
+ ✓ packages/client-ui/tests/markdown.spec.tsx (3 tests) 14ms
+ ✓ packages/devlead/tests/board-watcher.spec.ts (2 tests) 11ms
+ ✓ packages/command/tests/render.spec.ts (21 tests) 9ms
+ ✓ packages/devlead/tests/message-policy.spec.ts (109 tests) 13ms
+ ✓ packages/command/tests/handler.spec.ts (56 tests) 12ms
+ ✓ packages/protocol/tests/notes.spec.ts (35 tests) 20ms
+ ✓ packages/client-ui/tests/locales.spec.ts (15 tests) 11ms
+ ✓ packages/devlead/tests/active.spec.ts (8 tests) 16ms
+ ✓ packages/devlead/tests/runtime-projections.spec.ts (5 tests) 10ms
+ ✓ packages/protocol/tests/format.spec.ts (46 tests) 10ms
+ ✓ packages/client-ui/tests/format.spec.ts (50 tests) 8ms
+ ✓ packages/client-ui/tests/notes.spec.ts (4 tests) 10ms
+ ✓ packages/command/tests/parse.spec.ts (21 tests) 5ms
+ ✓ packages/client-ui/tests/results.spec.ts (23 tests) 4ms
+ ✓ packages/devlead/tests/mode-projection.spec.ts (10 tests) 9ms
+ ✓ packages/command/tests/resolve.spec.ts (19 tests) 12ms
+ ✓ packages/devlead/tests/watch-projection.spec.ts (7 tests) 5ms
+ ✓ packages/devlead/tests/metrics.spec.ts (6 tests) 7ms
+ ✓ packages/client-ui/tests/board-inject.spec.ts (4 tests) 4ms
+ ✓ packages/protocol/tests/types.spec.ts (8 tests) 4ms
+ ✓ packages/tool/tests/errors.spec.ts (17 tests) 6ms
+ ✓ packages/client-ui/tests/sessionMark.spec.ts (10 tests) 2ms
+ ✓ packages/devlead/tests/board.spec.ts (35 tests) 2548ms
+     ✓ maps writer-lock timeout to a retryable BOARD_IO_ERROR without changing bytes  2129ms
+ ✓ packages/devlead/tests/service.spec.ts (301 tests) 17465ms
+     ✓ keeps an action report queued behind an unclaimed action wake and delivers it when the inbox clears  1107ms
+     ✓ retries a cold outbox replay receipt failure and clears the row without injecting  1317ms
+     ✓ loads and serves live leads when the corpus never becomes consistent  2039ms
+     ✓ bounds the readiness barrier when the persistence listing keeps failing  2037ms
+     ✓ never fails the plugin load when the persisted scan rejects  2284ms
+     ✓ the retry timer drains a queued discard without any activation or prompt  5306ms
+ ✓ packages/devlead/tests/phase2.spec.ts (71 tests) 18079ms
+     ✓ clears live-only authorization before a late corpus read finishes  314ms
+     ✓ recovers prompt authorization after an incomplete scan succeeds on retry  318ms
+     ✓ reschedules after a slow first scan fails without requiring another injection  2560ms
+     ✓ resumes beyond 64 benign rows and mixed missing/legacy cache rows  921ms
+     ✓ recovers a no-cache corpus without a hot retry loop  918ms
+     ✓ bounds failed retries and recovers after the cause clears  1321ms
+     ✓ retains query lifecycle retries when persistence arrives before sessionQuery  316ms
+     ✓ keeps a corrupt first batch closed after later benign batches  474ms
+     ✓ does not start a timer when no corpus service exists  356ms
+     ✓ re-lists after corpus readiness instead of trusting a pre-ready partial snapshot  2554ms
+     ✓ keeps terminal corruption across lifecycle events without resetting the retry budget  585ms
+     ✓ does not count live-only early returns against the retry budget  557ms
+     ✓ refuses delivery when the listing authorized by the barrier changes before finalize  413ms
+     ✓ does not trust a scan re-list that omits a stored foreign supervisor  2552ms
+     ✓ stays fail-closed when the corpus binding is removed after a proof  584ms
+     ✓ stays fail-closed when a real cordis corpus Service is removed with ctx.set(undefined)  585ms
+     ✓ does not finalize while the finalize refresh budget is exhausted and new persisted rows keep appearing  764ms
+
+ Test Files  56 passed (56)
+      Tests  1904 passed (1904)
+   Start at  21:00:13
+   Duration  18.86s (transform 3.05s, setup 0ms, import 9.81s, tests 43.21s, environment 4ms)
+
+$ node scripts/build.mjs
+built packages/protocol/lib/index.js
+built packages/protocol/lib/client.js
+built packages/devlead/lib/index.js
+built packages/tool/lib/index.js
+built packages/command/lib/index.js
+built packages/client-ui/lib/index.js
+built packages/client-ui/lib/client.js
+validated bundle (patch-only)
+build complete (6 targets)
+VERIFY_EXIT=0

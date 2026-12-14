@@ -8,8 +8,8 @@ upgrades **one ordinary session** into a **DevLead session**: it can operate DSH
 their state changes — so one agent can orchestrate multiple repositories inside a standard
 interface the human can see and interact with.
 
-Stable release **0.4.3** · DSH **0.3.0-rc.2** (`^0.3.0-rc.2`) · one `dsh plugin` command
-installs everything.
+Current release candidate **0.5.0-rc.1** (prerelease, npm dist-tag `next`; stable `latest` stays
+**0.4.3**) · DSH **0.3.0-rc.2** (`^0.3.0-rc.2`) · one `dsh plugin` command installs everything.
 
 ## What you get
 
@@ -70,23 +70,22 @@ page.
 To pin an exact version:
 
 ```sh
-dsh plugin --profile desktop add @yankeguo/dsh-devlead-bundle@0.4.3
+dsh plugin --profile desktop add @yankeguo/dsh-devlead-bundle@0.5.0-rc.1
 ```
 
-0.4.3 is the stable release of its rc.1–rc.4 candidates and the subagent-activity fix. It prevents the
-false-completion case where a watched Session's turn ends while its subagent descendants are still running.
-Detail lookups expose best-effort `subagents: { running, total, names? }` (up to five running names), and
-turn-end notifications can carry `subagentsRunning` plus wake text explaining that the Session will wake
-itself. A lead must not prompt that Session again, declare a fault, or archive it merely because its own turn
-is `running: false` with `lastTransition: "completed"`. List results deliberately omit descendant activity
-and perform no recursive descendant queries, avoiding one such query per row. A missing/incompatible service
-or failed probe omits the field (unknown is not an empty tree); a successful empty/inactive read returns
-zeroes. The release also includes per-project board CAS, metadata-only notes tools, single-Session
-archive/restore, and the `boardPath` → `statePath` configuration migration. Upgrading from rc.4 adds no
-behavior change; upgrading from 0.4.2 requires the tool/configuration migration described in the
+0.5.0-rc.1 is the first prerelease candidate of the next minor release 0.5.0. It narrows DSH support to
+the current **0.3.0-rc.x** line (validated on `0.3.0-rc.2`) and drops DSH `0.2.2-rc.*` compatibility,
+old-version runtime branches and prompts. All six packages declare `engines.dsh: ^0.3.0-rc.2`, with Node.js
+`^24.22.3 || >=26.13.1`, React 19.3.1, zod 4.6.6, Cordis 4.2 and schemastery 3.20. The release migrates to
+`@deepseek-ai/dsh-session-store` plugin records, the session-data lifecycle,
+`sessionProjections.getProjectionsFromCache`, `modelController.catalog()`, per-Agent `AgentToolRegistry`
+visibility, and the DSH 0.3 browser `/client` module baseline including the session-status hook. It also
+fixes a React 19 manual-refresh/watch race. Existing durable DevLead state, board/notes schema and
+configuration require no migration from 0.4.3, but the DSH installation must be on `0.3.0-rc.2` (or another
+0.3 build inside `^0.3.0-rc.2`) before installing this candidate. See the
+[0.5.0-rc.1 release notes](https://github.com/yankeguo/dsh-devlead/blob/main/docs/releases/v0.5.0-rc.1.md)
+for the full compatibility and migration details; the previous stable release is documented in the
 [0.4.3 release notes](https://github.com/yankeguo/dsh-devlead/blob/main/docs/releases/v0.4.3.md).
-The previous stable patch is documented in the
-[0.4.2 release notes](https://github.com/yankeguo/dsh-devlead/blob/main/docs/releases/v0.4.2.md).
 
 Advanced users can install individual packages and insert the corresponding loader rows into the
 profile's `cordis.patch.yml` themselves; the bundle is the recommended path.
@@ -98,7 +97,7 @@ profile's `cordis.patch.yml` themselves; the bundle is the recommended path.
 dsh plugin --profile desktop add @yankeguo/dsh-devlead-bundle
 
 # or pin a specific version (required for prereleases)
-dsh plugin --profile desktop add @yankeguo/dsh-devlead-bundle@0.4.3
+dsh plugin --profile desktop add @yankeguo/dsh-devlead-bundle@0.5.0-rc.1
 ```
 
 > **Upgrading from an older release (below 0.4.0):** 0.4.0 intentionally discards older DevLead

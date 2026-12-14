@@ -7,7 +7,8 @@
 **Session**（会话），创建并续写其他会话、读取它们的状态、在状态变化时被唤醒——于是一个
 agent 就能在人可见、可参与的标准界面里统管多个仓库。
 
-稳定版 **0.4.3** · DSH **0.3.0-rc.2**（`^0.3.0-rc.2`）· 一条 `dsh plugin` 命令即可装好全部组件。
+当前发布候选 **0.5.0-rc.1**（prerelease，npm dist-tag `next`；稳定版 `latest` 保持 **0.4.3**）·
+DSH **0.3.0-rc.2**（`^0.3.0-rc.2`）· 一条 `dsh plugin` 命令即可装好全部组件。
 
 ## 核心能力
 
@@ -66,20 +67,22 @@ Web 页面。
 固定到精确版本：
 
 ```sh
-dsh plugin --profile desktop add @yankeguo/dsh-devlead-bundle@0.4.3
+dsh plugin --profile desktop add @yankeguo/dsh-devlead-bundle@0.5.0-rc.1
 ```
 
-0.4.3 是其 rc.1–rc.4 候选的契约收口与子代理活动修复的稳定版。它修复「被关注 Session 的 turn 已结束、但
-subagent 后代仍在运行」被误判为工作完成的问题。详情查询提供 best-effort 的
-`subagents: { running, total, names? }`（最多 5 个运行中后代名称）；turn-end 通知可携带
-`subagentsRunning`，wake 文案明确说明该 Session 会自行唤醒。lead 不得只凭自身 `running: false` 与
-`lastTransition: "completed"` 就重复催促、判定故障或归档。列表刻意不携带后代活动，也不发递归后代查询，
-避免逐行放大查询。服务缺失/不兼容或探测失败时省略字段（未知不等于空树）；成功读取到空树/全部不活跃时
-返回零值。本版还包含看板 per-project CAS、notes metadata-only 工具、单 Session 归档/恢复，以及
-`boardPath` → `statePath` 配置迁移。从 rc.4 升级无行为变化；从 0.4.2 升级需按
-[0.4.3 release notes](https://github.com/yankeguo/dsh-devlead/blob/main/docs/releases/v0.4.3.md)
-完成工具/配置迁移。上一个稳定补丁的说明见
-[0.4.2 release notes](https://github.com/yankeguo/dsh-devlead/blob/main/docs/releases/v0.4.2.md)。
+0.5.0-rc.1 是下一个 minor 版本 0.5.0 的首个 prerelease 候选。它把 DSH 兼容面收口到当前
+**0.3.0-rc.x** 线（验证基线 `0.3.0-rc.2`），不再支持 DSH `0.2.2-rc.*`，也不保留旧版本运行时分支
+与提示文案。6 个包统一声明 `engines.dsh: ^0.3.0-rc.2`，工具链对齐 Node.js `^24.22.3 || >=26.13.1`、
+React 19.3.1、zod 4.6.6、Cordis 4.2 与 schemastery 3.20。本版迁移到
+`@deepseek-ai/dsh-session-store` plugin records、session-data 生命周期、
+`sessionProjections.getProjectionsFromCache`、`modelController.catalog()`、按 Agent 的
+`AgentToolRegistry` 可见性控制，以及 DSH 0.3 浏览器 `/client` 模块基线与 session-status hook；
+同时修复 React 19 下手动刷新与 watch effect 的竞态。现有 DevLead 持久状态、board/notes schema 与配置
+从 0.4.3 升级无需迁移，但安装前 DSH 必须已在 `0.3.0-rc.2`（或 `^0.3.0-rc.2` 内兼容的 0.3 版本）上。
+完整兼容与迁移说明见
+[0.5.0-rc.1 release notes](https://github.com/yankeguo/dsh-devlead/blob/main/docs/releases/v0.5.0-rc.1.md)；
+上一个稳定版的说明见
+[0.4.3 release notes](https://github.com/yankeguo/dsh-devlead/blob/main/docs/releases/v0.4.3.md)。
 
 进阶用户可以单独安装各个包，并自行把对应的 loader row 插入 profile 的 `cordis.patch.yml`；
 推荐直接用 bundle。
@@ -91,7 +94,7 @@ subagent 后代仍在运行」被误判为工作完成的问题。详情查询�
 dsh plugin --profile desktop add @yankeguo/dsh-devlead-bundle
 
 # 或固定到某个版本（prerelease 必须写精确版本）
-dsh plugin --profile desktop add @yankeguo/dsh-devlead-bundle@0.4.3
+dsh plugin --profile desktop add @yankeguo/dsh-devlead-bundle@0.5.0-rc.1
 ```
 
 > **从旧版本（低于 0.4.0）升级：** 0.4.0 会直接丢弃旧的 DevLead 会话状态（模式、关注集合、
